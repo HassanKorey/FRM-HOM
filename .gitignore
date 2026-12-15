@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Next.js
+frontend/.next/
+frontend/out/
+frontend/next-env.d.ts
+*.tsbuildinfo
+
+# Env files (keep the examples)
+.env
+.env.*
+!.env.example
+
+# Mock API runtime data (never commit)
+mock-api/data/
+mock-api/uploads/
+
+# Tests / tooling
+coverage/
+test-results/
+playwright-report/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+npm-debug.log*
