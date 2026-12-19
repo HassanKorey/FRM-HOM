@@ -1,7 +1,7 @@
 # FarmToHome design system
 
 Calm, clean, trustworthy. Off-white space, green with purpose, large tap targets.
-Mobile-first from 360 px. Everything lives in `frontend/src`.
+Mobile-first from 360 px. Everything livesin `frontend/src`.
 
 ## Tokens (`src/styles/globals.css`)
 
