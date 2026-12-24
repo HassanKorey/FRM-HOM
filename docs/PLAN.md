@@ -20,7 +20,7 @@ FarmToHome is a digital marketplace for agricultural produce in Nigeria. It conn
 | # | Decision | Why |
 |---|----------|-----|
 | D1 | **Next.js (App Router) + TypeScript (strict)** frontend, talking to a separate API backend over HTTP/JSON | The frontend and backend are built by two people. A contract lets them work independently. |
-| D2 | The old PHP site moves to `legacy-php/` and is **not** extended | It has no roles, verification or structure worth keeping. |
+| D2 | The old PHP site moves to `legacy-php/` and is **not** extended. *(Removed from `master` on 2026-12-24; archived on the fork's `legacy-php` branch.)* | It has no roles, verification or structure worth keeping. |
 | D3 | **No seeded or placeholder products. Ever.** Listings exist only when a farmer creates them. | "Keep it real." Fake products damage trust and mislead grant reviewers. |
 | D4 | Build against a **mock API** that follows the contract exactly and starts empty | Frontend is not blocked by the backend. |
 | D5 | The browser calls `/api/...`; Next.js proxies to the backend | Cookies stay first-party. No CORS or cross-site cookie problems. |
@@ -35,7 +35,7 @@ Flag any assumption you make that is not covered here, note it in the commit mes
 - Zero hard-coded products, farmers, buyers, prices, counts, testimonials, ratings or statistics anywhere in the UI.
 - Landing and catalog pages must look good with **no data**: clear empty states with calls to action (for example "Be among the first verified farmers to list produce").
 - "Latest listings" on the landing page renders only if real listings exist.
-- Do not copy any images or product data from `legacy-php/`.
+- Do not copy any images or product data from the old PHP site.
 - Product photos come only from farmer uploads. Verified-badge, counts and locations come only from API data.
 - The only seed data allowed is **dev-only test users** in the mock API (section 9).
 
@@ -226,7 +226,6 @@ FRM-HOM/
 │   └── package.json
 ├── mock-api/                     # dev-only mock server (section 9)
 ├── backend/                      # owned by the backend developer; DO NOT TOUCH
-├── legacy-php/                   # old PHP site, moved with git mv; read-only reference
 ├── docs/
 │   ├── API_CONTRACT.md
 │   ├── PLAN.md                   # this file
@@ -287,7 +286,7 @@ Work in order. Commit after each phase. After each phase, run typecheck, lint an
 
 ## 13. Acceptance checklist
 
-- [ ] `legacy-php/` contains the old site. Nothing from it appears in the new UI.
+- [x] The old PHP site is out of the new app (archived on the fork's `legacy-php` branch). Nothing from it appears in the new UI.
 - [ ] A fresh mock database shows **no products** anywhere; all pages have clean empty states
 - [ ] A new farmer can register, complete the profile, upload documents and submit
 - [ ] All four verification states render correctly for both roles; rejected shows the reviewer note

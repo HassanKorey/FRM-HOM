@@ -11,7 +11,10 @@ delivery in the app.
 | `mock-api/` | **Dev-only** mock of the API contract (Express, JSON file storage). Never deploy. | frontend developer |
 | `backend/` | The real API | backend developer (do not touch from the frontend) |
 | `docs/` | `PLAN.md`, `API_CONTRACT.md` (source of truth), `DECISIONS.md`, `DESIGN_SYSTEM.md` | both |
-| `legacy-php/` | The old PHP prototype. Read-only reference; nothing from it is used. | — |
+
+The original PHP prototype was removed from this repository to keep the focus on
+the new stack. It is archived on the `legacy-php` branch (and the
+`legacy-php-archive` tag) of the fork: <https://github.com/HassanKorey/FRM-HOM/tree/legacy-php/legacy-php>.
 
 ## Requirements
 
