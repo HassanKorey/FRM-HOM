@@ -12,10 +12,6 @@ delivery in the app.
 | `backend/` | The real API | backend developer (do not touch from the frontend) |
 | `docs/` | `PLAN.md`, `API_CONTRACT.md` (source of truth), `DECISIONS.md`, `DESIGN_SYSTEM.md` | both |
 
-The original PHP prototype was removed from this repository to keep the focus on
-the new stack. It is archived on the `legacy-php` branch (and the
-`legacy-php-archive` tag) of the fork: <https://github.com/HassanKorey/FRM-HOM/tree/legacy-php/legacy-php>.
-
 ## Requirements
 
 - Node.js 20.9 or newer (developed on Node 24)
