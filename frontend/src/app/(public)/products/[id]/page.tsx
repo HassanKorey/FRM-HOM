@@ -18,7 +18,8 @@ export const revalidate = 30;
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { id } = await params;
   const r = await fetchPublicProduct(id);
-  if (!r.ok || !r.data) return { title: 'Listing not available', robots: { index: false } };
+  if (!r.ok) return { title: 'Listing not available', robots: { index: false } };
+  if (!r.data) notFound();
   const p = r.data;
   const description = `${formatNaira(p.price)} per ${p.unit} from ${p.farmer.farmName}, a verified farmer in ${p.location.town}, ${p.location.state}.`;
   const cover = p.images[0];
