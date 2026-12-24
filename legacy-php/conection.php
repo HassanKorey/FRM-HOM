@@ -1,24 +1,20 @@
 <?php
-$servername= "localhost";
-$username="root";
-$password="";
-$dbname="farm_to_home";
+/**
+ * Shared database bootstrap.
+ * Keep credentials in environment variables; never hard-code them in source.
+ */
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
-//create connection
-$conn= mysqli_connect($servername,$username,$password,$dbname);
+$servername = getenv('DB_HOST') ?: 'localhost';
+$username = getenv('DB_USER') ?: 'root';
+$password = getenv('DB_PASSWORD') ?: '';
+$dbname = getenv('DB_NAME') ?: 'farm_to_home';
 
-//check connection
-if(!$conn){
-    die("Connection Failed: " .mysqli_connect_error());
+try {
+    $conn = new mysqli($servername, $username, $password, $dbname);
+    $conn->set_charset('utf8mb4');
+} catch (mysqli_sql_exception $exception) {
+    error_log('Database connection failed: ' . $exception->getMessage());
+    http_response_code(500);
+    exit('A database connection error occurred.');
 }
-echo "Connected Successfully ";
-$sql="INSERT INTO `registered` (full_name, email, pass_word, nationality, phone_no, gender) VALUES('$full_name', '$email', '$pass_word', '$nationality', '$phoneno', '$gender')";
-if($conn ->query($sql) == TRUE){
-    echo "Details Recorded Successfully";
-}else{
-    echo "Error: " .$sql."<br>".$conn->error;
-}
-$conn ->close();
-?>
-
-
