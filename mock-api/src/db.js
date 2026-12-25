@@ -18,6 +18,7 @@ const DB_FILE = path.join(DATA_DIR, 'db.json');
 const empty = () => ({
   users: [],
   sessions: {},
+  passwordResets: [],
   documents: [],
   products: [],
   images: [],

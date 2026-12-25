@@ -21,4 +21,9 @@ export const devApi = {
       body: { status, note },
       prefix: DEV_PREFIX,
     }).then((r) => r.user),
+  /** The latest password reset link for a user (the mock sends no email). 404 when none. */
+  passwordResetLink: (id: string) =>
+    request<{ url: string; expiresAt: string }>(`/users/${encodeURIComponent(id)}/password-reset`, {
+      prefix: DEV_PREFIX,
+    }),
 };

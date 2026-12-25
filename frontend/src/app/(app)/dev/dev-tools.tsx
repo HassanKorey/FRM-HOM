@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { VerificationStatus } from '@/types/api';
 import { devApi, type DevUser } from '@/lib/api/dev';
-import { errorMessage } from '@/lib/api/errors';
+import { errorMessage, isApiError } from '@/lib/api/errors';
 import { queryKeys } from '@/lib/query';
 import { formatDate } from '@/lib/format';
 import { StatusBadge } from '@/components/ui/badge';
@@ -114,6 +114,44 @@ function DevUserRow({ user }: { user: DevUser }) {
           Reject with note
         </Button>
       </div>
+      <ResetLink userId={user.id} />
     </article>
+  );
+}
+
+/** The mock sends no email: show the latest reset link after "Forgot password?" is used. */
+function ResetLink({ userId }: { userId: string }) {
+  const [link, setLink] = useState<{ url: string; expiresAt: string } | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const m = useMutation({
+    mutationFn: () => devApi.passwordResetLink(userId),
+    onSuccess: (l) => {
+      setLink(l);
+      setMessage(null);
+    },
+    onError: (e) => {
+      setLink(null);
+      setMessage(
+        isApiError(e) && e.status === 404
+          ? 'No reset link yet. Use "Forgot password?" on the sign-in page with this email first.'
+          : errorMessage(e),
+      );
+    },
+  });
+  return (
+    <div className="mt-3 border-t border-line pt-3 text-sm">
+      <Button size="sm" variant="ghost" loading={m.isPending} onClick={() => m.mutate()}>
+        Show password reset link
+      </Button>
+      {link ? (
+        <p className="mt-2 break-all">
+          <a href={link.url} className="link">
+            {link.url}
+          </a>{' '}
+          <span className="text-muted">(expires {formatDate(link.expiresAt)})</span>
+        </p>
+      ) : null}
+      {message ? <p className="mt-2 text-muted">{message}</p> : null}
+    </div>
   );
 }

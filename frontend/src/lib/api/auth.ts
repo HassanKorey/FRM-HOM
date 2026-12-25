@@ -9,4 +9,7 @@ export const authApi = {
     api.get<UserResponse>('/auth/me', undefined, signal).then((r) => r.user),
   /** Always 202 when implemented; may be 501 until the backend implements it. */
   forgotPassword: (email: string) => api.post<void>('/auth/forgot-password', { email }),
+  /** 204 on success. 422 with `fields.token` when the link is invalid, expired or used (C20). */
+  resetPassword: (token: string, newPassword: string) =>
+    api.post<void>('/auth/reset-password', { token, newPassword }),
 };

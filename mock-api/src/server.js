@@ -34,6 +34,7 @@ import { hashPassword, verifyPassword } from './password.js';
 const PORT = Number(process.env.PORT ?? 4000);
 const SESSION_COOKIE = 'ftn_session';
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 14; // 14 days
+const RESET_TTL_MS = 1000 * 60 * 60; // password reset links last 1 hour
 const ALLOWED_ORIGINS = (
   process.env.ALLOWED_ORIGINS ?? 'http://localhost:3000,http://127.0.0.1:3000'
 )
@@ -41,6 +42,9 @@ const ALLOWED_ORIGINS = (
   .map((s) => s.trim())
   .filter(Boolean);
 const DEV_ROUTES = process.env.MOCK_DEV_ROUTES !== 'false';
+// Where reset links point. The mock sends no email; it logs the link and the
+// /dev page can show it.
+const FRONTEND_URL = (process.env.FRONTEND_URL ?? ALLOWED_ORIGINS[0] ?? 'http://localhost:3000').replace(/\/+$/, '');
 
 let db = store.load();
 const now = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
@@ -345,15 +349,55 @@ v1.get('/auth/me', requireAuth, (req, res) => {
   res.json({ user: userDto(req.user) });
 });
 
+// Password reset (docs/DECISIONS.md, C20). Tokens are random, single-use,
+// valid for 1 hour, and stored only as a SHA-256 hash.
+const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
+// Dev only: the latest plain reset link per user, kept in memory so the /dev
+// page and the e2e test can follow it. A real backend emails it instead.
+const devResetLinks = new Map();
+
 v1.post('/auth/forgot-password', rateLimit(5, 60_000), (req, res) => {
-  // Never reveals whether the email exists. The mock sends nothing.
+  const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+  if (!email) throw E.invalid({ email: 'Enter your email address.' });
+  const user = db.users.find((u) => u.email === email);
+  if (user) {
+    const token = crypto.randomBytes(32).toString('base64url');
+    // A new link replaces any earlier unused one.
+    db.passwordResets = db.passwordResets.filter((r) => r.userId !== user.id);
+    db.passwordResets.push({
+      tokenHash: sha256(token),
+      userId: user.id,
+      expiresAt: Date.now() + RESET_TTL_MS,
+    });
+    store.save();
+    const url = `${FRONTEND_URL}/reset-password?token=${token}`;
+    devResetLinks.set(user.id, { url, expiresAt: new Date(Date.now() + RESET_TTL_MS).toISOString() });
+    console.log(`[mock-api] password reset link for ${user.email}: ${url}`);
+  }
+  // Same response whether or not the email exists.
   res.status(202).end();
 });
 
-v1.post('/auth/reset-password', (_req, res) => {
-  res
-    .status(501)
-    .json({ error: { code: 'NOT_IMPLEMENTED', message: 'Password reset is not available yet.' } });
+v1.post('/auth/reset-password', rateLimit(10, 60_000), (req, res) => {
+  const token = typeof req.body?.token === 'string' ? req.body.token.trim() : '';
+  const newPassword = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
+  const fields = {};
+  if (newPassword.length < 8) fields.newPassword = 'Password must be at least 8 characters.';
+  else if (newPassword.length > 128) fields.newPassword = 'Password must be at most 128 characters.';
+  const reset = token ? db.passwordResets.find((r) => r.tokenHash === sha256(token)) : null;
+  if (!reset || reset.expiresAt <= Date.now()) {
+    fields.token = 'This reset link is invalid or has expired. Request a new one.';
+  }
+  assertValid(fields);
+  const user = db.users.find((u) => u.id === reset.userId);
+  if (!user) throw E.invalid({ token: 'This reset link is invalid or has expired. Request a new one.' });
+  user.passwordHash = hashPassword(newPassword);
+  // Single use, and every existing session of this user is signed out.
+  db.passwordResets = db.passwordResets.filter((r) => r !== reset);
+  for (const [t, s] of Object.entries(db.sessions)) if (s.userId === user.id) delete db.sessions[t];
+  devResetLinks.delete(user.id);
+  store.save();
+  res.status(204).end();
 });
 
 // 4.2 Profile ----------------------------------------------------------------
@@ -778,6 +822,13 @@ if (DEV_ROUTES) {
     u.verificationNote = status === 'rejected' ? note : null;
     store.save();
     res.json({ user: userDto(u) });
+  });
+  // Not in the contract: the mock sends no email, so the /dev page shows the
+  // latest password reset link for a user.
+  dev.get('/users/:id/password-reset', (req, res) => {
+    const link = devResetLinks.get(req.params.id);
+    if (!link) throw E.notFound('No reset link requested for this user (or it was already used).');
+    res.json(link);
   });
   app.use('/dev', dev);
 }

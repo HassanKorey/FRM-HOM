@@ -287,6 +287,30 @@ async function run() {
   check('after logout 401', r.status === 401);
   r = await anon.req('POST', '/v1/auth/forgot-password', { email: 'nobody@example.com' });
   check('forgot-password 202', r.status === 202);
+  r = await anon.req('GET', `/dev/users/${buyerId}/password-reset`);
+  check('no reset link before one is requested', r.status === 404, r.body);
+
+  // Password reset (C20): the buyer is still signed in, so we can check that
+  // a reset signs out existing sessions.
+  r = await anon.req('POST', '/v1/auth/forgot-password', { email: 'TUNDE@example.com' });
+  check('forgot-password for a real account 202', r.status === 202);
+  r = await anon.req('GET', `/dev/users/${buyerId}/password-reset`);
+  const resetToken = r.status === 200 ? new URL(r.body.url).searchParams.get('token') : null;
+  check('dev route returns the reset link', r.status === 200 && !!resetToken && r.body.url.includes('/reset-password?token='), r.body);
+  r = await anon.req('POST', '/v1/auth/reset-password', { token: resetToken, newPassword: 'short' });
+  check('reset with short password 422 newPassword', r.status === 422 && r.body.error.fields.newPassword && !r.body.error.fields.token, r.body);
+  r = await anon.req('POST', '/v1/auth/reset-password', { token: 'not-a-real-token', newPassword: 'brand-new-pass' });
+  check('reset with unknown token 422 token', r.status === 422 && r.body.error.fields.token, r.body);
+  r = await anon.req('POST', '/v1/auth/reset-password', { token: resetToken, newPassword: 'brand-new-pass' });
+  check('reset 204', r.status === 204, r.body);
+  r = await anon.req('POST', '/v1/auth/reset-password', { token: resetToken, newPassword: 'another-pass-1' });
+  check('reset link is single use (422 token)', r.status === 422 && r.body.error.fields.token, r.body);
+  r = await buyer.req('GET', '/v1/auth/me');
+  check('reset signs out existing sessions', r.status === 401, r.body);
+  r = await anon.req('POST', '/v1/auth/login', { email: 'tunde@example.com', password: 'longenough' });
+  check('old password no longer works', r.status === 401, r.body);
+  r = await buyer.req('POST', '/v1/auth/login', { email: 'tunde@example.com', password: 'brand-new-pass' });
+  check('new password works', r.status === 200, r.body);
 }
 
 main().catch((e) => {

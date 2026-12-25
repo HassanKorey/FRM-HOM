@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loginSchema, registerSchema } from './auth';
+import { loginSchema, passwordsMatch, registerSchema, resetPasswordSchema } from './auth';
 import { buyerProfileSchema, farmerProfileSchema, toFarmerProfile } from './profile';
 import { emptyProductForm, productFormSchema, toProductInput, type ProductFormValues } from './product';
 import { inquiryFormSchema, toInquiryInput } from './inquiry';
@@ -32,6 +32,21 @@ describe('loginSchema', () => {
   it('requires email and password', () => {
     const e = errorsOf(loginSchema.safeParse({ email: '', password: '' }));
     expect(Object.keys(e).sort()).toEqual(['email', 'password']);
+  });
+});
+
+describe('resetPasswordSchema', () => {
+  it('accepts a valid new password and a confirmation', () => {
+    expect(resetPasswordSchema.safeParse({ newPassword: 'longenough', confirmPassword: 'longenough' }).success).toBe(true);
+  });
+  it('enforces 8–128 characters and requires the confirmation', () => {
+    expect(errorsOf(resetPasswordSchema.safeParse({ newPassword: 'short', confirmPassword: 'short' }))).toHaveProperty('newPassword');
+    expect(errorsOf(resetPasswordSchema.safeParse({ newPassword: 'x'.repeat(129), confirmPassword: 'x' }))).toHaveProperty('newPassword');
+    expect(errorsOf(resetPasswordSchema.safeParse({ newPassword: 'longenough', confirmPassword: '' }))).toHaveProperty('confirmPassword');
+  });
+  it('passwordsMatch compares the two fields exactly', () => {
+    expect(passwordsMatch({ newPassword: 'longenough', confirmPassword: 'longenough' })).toBe(true);
+    expect(passwordsMatch({ newPassword: 'longenough', confirmPassword: 'longenough ' })).toBe(false);
   });
 });
 

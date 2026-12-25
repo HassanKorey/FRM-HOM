@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { authApi } from '@/lib/api/auth';
@@ -14,29 +14,43 @@ import {
   forgotPasswordSchema,
   loginSchema,
   registerSchema,
+  passwordsMatch,
+  PASSWORDS_DO_NOT_MATCH,
+  resetPasswordSchema,
   type ForgotPasswordFormValues,
   type LoginFormValues,
   type RegisterFormValues,
+  type ResetPasswordFormValues,
 } from '@/lib/validation/auth';
 import { FormField, Input, PasswordInput, PhoneInput, describedBy } from '@/components/ui/field';
-import { Button } from '@/components/ui/button';
+import { Button, ButtonLink } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
 import { PageLoader } from '@/components/ui/spinner';
 
-/** Auth pages redirect away when the user is already signed in. */
+/**
+ * Lets a form on an auth page say "I signed this user in and I am navigating".
+ * Without it, the guard below would race the form: a new farmer must land on
+ * /verification, not be bounced to their dashboard.
+ */
+const AuthHandoff = createContext<() => void>(() => {});
+
+/** Auth pages redirect away when the user arrives already signed in. */
 export function RedirectIfAuthed({ children }: { children: React.ReactNode }) {
   const { data: me, isPending } = useMe();
   const router = useRouter();
   const params = useSearchParams();
+  const [handledByForm, setHandledByForm] = useState(false);
+  const handOff = useCallback(() => setHandledByForm(true), []);
   useEffect(() => {
-    if (me) router.replace(safeNext(params.get('next')) ?? homeFor(me));
-  }, [me, router, params]);
-  if (isPending || me) return <PageLoader />;
-  return <>{children}</>;
+    if (me && !handledByForm) router.replace(safeNext(params.get('next')) ?? homeFor(me));
+  }, [me, handledByForm, router, params]);
+  if (isPending || (me && !handledByForm)) return <PageLoader />;
+  return <AuthHandoff.Provider value={handOff}>{children}</AuthHandoff.Provider>;
 }
 
 export function LoginForm() {
   const router = useRouter();
+  const handOff = useContext(AuthHandoff);
   const params = useSearchParams();
   const setMe = useSetMe();
   const [formError, setFormError] = useState<string | null>(null);
@@ -55,6 +69,7 @@ export function LoginForm() {
     setFormError(null);
     try {
       const user = await authApi.login({ email: values.email.trim(), password: values.password });
+      handOff();
       setMe(user);
       router.replace(safeNext(params.get('next')) ?? homeFor(user));
     } catch (e) {
@@ -103,6 +118,7 @@ export function LoginForm() {
 
 export function RegisterAccountForm({ role }: { role: 'farmer' | 'buyer' }) {
   const router = useRouter();
+  const handOff = useContext(AuthHandoff);
   const setMe = useSetMe();
   const [formError, setFormError] = useState<string | null>(null);
   const {
@@ -127,6 +143,7 @@ export function RegisterAccountForm({ role }: { role: 'farmer' | 'buyer' }) {
         password: values.password,
         acceptedTerms: true,
       });
+      handOff();
       setMe(user);
       router.push('/verification');
     } catch (e) {
@@ -288,6 +305,126 @@ export function ForgotPasswordForm() {
       </FormField>
       <Button type="submit" size="lg" fullWidth loading={isSubmitting} loadingText="Sending…">
         Send reset instructions
+      </Button>
+    </form>
+  );
+}
+
+/** Shown when a reset link is missing its token, or the server says it is invalid or expired. */
+export function ResetLinkProblem({ reason }: { reason: 'missing' | 'invalid' }) {
+  return (
+    <div className="flex flex-col gap-5">
+      <Alert tone="warning" title={reason === 'missing' ? 'This reset link is incomplete' : 'This reset link has expired'}>
+        {reason === 'missing'
+          ? 'Open the link from your email again, or request a new one.'
+          : 'Reset links work once and last for one hour. Request a new one to continue.'}
+      </Alert>
+      <ButtonLink href="/forgot-password" size="lg" fullWidth>
+        Request a new link
+      </ButtonLink>
+    </div>
+  );
+}
+
+export function ResetPasswordForm({ token }: { token: string }) {
+  const setMe = useSetMe();
+  const [state, setState] = useState<'idle' | 'done' | 'invalid' | 'unavailable'>('idle');
+  const [formError, setFormError] = useState<string | null>(null);
+  const {
+    register,
+    handleSubmit,
+    setError,
+    clearErrors,
+    formState: { errors, isSubmitting },
+  } = useForm<ResetPasswordFormValues>({
+    resolver: zodResolver(resetPasswordSchema),
+    defaultValues: { newPassword: '', confirmPassword: '' },
+    mode: 'onBlur',
+  });
+  // Editing either field clears a "do not match" message straight away.
+  const clearMismatch = () => {
+    if (errors.confirmPassword?.type === 'mismatch') clearErrors('confirmPassword');
+  };
+
+  const onSubmit = handleSubmit(async (values) => {
+    setFormError(null);
+    if (!passwordsMatch(values)) {
+      setError('confirmPassword', { type: 'mismatch', message: PASSWORDS_DO_NOT_MATCH }, { shouldFocus: true });
+      return;
+    }
+    try {
+      await authApi.resetPassword(token, values.newPassword);
+      // The backend signs out every session of this account.
+      setMe(null);
+      setState('done');
+    } catch (e) {
+      if (isApiError(e) && e.status === 501) return setState('unavailable');
+      if (isApiError(e) && e.fields?.token) return setState('invalid');
+      setFormError(formErrorFrom(e, setError, ['newPassword']));
+    }
+  });
+
+  if (state === 'done') {
+    return (
+      <div className="flex flex-col gap-5">
+        <Alert tone="success" title="Your password has been changed">
+          Sign in with your new password. For your security, you have been signed out on every
+          device.
+        </Alert>
+        <ButtonLink href="/login" size="lg" fullWidth>
+          Sign in
+        </ButtonLink>
+      </div>
+    );
+  }
+  if (state === 'invalid') return <ResetLinkProblem reason="invalid" />;
+  if (state === 'unavailable') {
+    return (
+      <Alert tone="info" title="Password reset is not available yet">
+        We are still setting this up. Please contact FarmToHome support to regain access to your
+        account.
+      </Alert>
+    );
+  }
+
+  return (
+    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
+      {formError ? (
+        <Alert tone="danger" role="alert">
+          {formError}
+        </Alert>
+      ) : null}
+      <FormField
+        label="New password"
+        htmlFor="newPassword"
+        required
+        hint="At least 8 characters."
+        error={errors.newPassword?.message}
+      >
+        <PasswordInput
+          id="newPassword"
+          autoComplete="new-password"
+          invalid={!!errors.newPassword}
+          {...describedBy('newPassword', { error: errors.newPassword?.message, hint: true })}
+          {...register('newPassword', { onChange: clearMismatch })}
+        />
+      </FormField>
+      <FormField
+        label="Confirm new password"
+        htmlFor="confirmPassword"
+        required
+        error={errors.confirmPassword?.message}
+      >
+        <PasswordInput
+          id="confirmPassword"
+          autoComplete="new-password"
+          invalid={!!errors.confirmPassword}
+          {...describedBy('confirmPassword', { error: errors.confirmPassword?.message })}
+          {...register('confirmPassword', { onChange: clearMismatch })}
+        />
+      </FormField>
+      <Button type="submit" size="lg" fullWidth loading={isSubmitting} loadingText="Saving…">
+        Set new password
       </Button>
     </form>
   );
