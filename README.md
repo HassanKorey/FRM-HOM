@@ -67,6 +67,10 @@ It lists every user in the mock API and lets you approve, reject (with a note),
 or reset a user's verification status. In production, review happens in the
 backend's admin tool.
 
+The mock sends no email. To test **password reset**, use "Forgot password?" on the
+sign-in page, then open `/dev` and click **Show password reset link** on that user
+(the mock API also prints the link in its terminal).
+
 ## Switching to the real backend
 
 Set `API_BASE_URL` to the backend's base URL and restart the frontend. Nothing
@@ -84,6 +88,24 @@ npm run build
 ```
 
 Or all at once from the root: `npm run check`.
+
+### End-to-end tests (Playwright)
+
+Two browser tests in `frontend/e2e/`: a farmer registers, gets verified and
+publishes a listing that appears in the catalog; and a user resets a forgotten
+password from the reset link.
+
+```bash
+cd frontend
+npx playwright install chromium   # first time only
+npm run build                     # the tests use the production build
+npm run e2e                       # starts its own mock API + app, then runs the tests
+npm run e2e:report                # open the HTML report (traces on failure)
+```
+
+The tests start a mock API on port 4000 with a throwaway database (your dev data
+is never touched) and the app on port 3100. Stop `npm run mock` first, because
+port 4000 must be free.
 
 ## How the frontend talks to the backend
 
