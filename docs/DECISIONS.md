@@ -29,6 +29,8 @@ frontend works with both the current contract and the proposal.
 | C18 | Public product needs an image | Rule 4: active, ≥ 1 image, farmer verified. | `GET /v1/products` and `GET /v1/products/{id}` apply all three. | Matches contract. |
 | C19 | `profileComplete` | "Sets profileComplete when required fields are present." | `PUT /me/profile` validates all required fields, so `profileComplete` = a profile has been saved. | Matches contract. |
 | C20 | Password reset rules | `POST /auth/reset-password` `{ token, newPassword }` → `204`. Nothing about the link, expiry or errors. | Mock: `forgot-password` creates a random token (32 bytes, base64url), stored only as a SHA-256 hash, valid for **1 hour**, **single use**; a new request replaces the old link. The email links to `{SITE_URL}/reset-password?token=…`. `reset-password` → `422` with `fields.token` when the token is unknown, expired or used, and `fields.newPassword` for 8–128 chars. On success it **signs out every session** of that user. Rate limits: 5/min on forgot, 10/min on reset. | **Proposal.** The frontend page is `/reset-password`. |
+| C21 | Individual accounts (contract v0.2) | v0.1 was business-only (CAC-style proof for buyers). | Every user picks `accountType` at sign-up: `individual` or `business`, fixed afterwards. Individuals give no CAC or business details. NIN (11 digits) is required for all sellers and individual buyers; it is write-only and only `ninLast4` is returned. Individual sellers need ID + produce photo; individual buyers need no documents (ID optional). Users stored before v0.2 count as `business`. | **Proposal.** Keeps sign-up short (one extra choice), puts the identity check on the NIN. |
+| C22 | Profile pictures | Not in v0.1. | `POST /v1/me/avatar` (multipart `file`, JPEG/PNG/WebP ≤ 5 MB, sniffed) and `DELETE /v1/me/avatar`, both `200 { user }`, in any verification status. Public at `/files/avatars/…`. Shown on the profile page, dashboard sidebar and a listing's "Sold by" card (`product.farmer.avatarUrl`). | **Proposal.** |
 
 ## Dev-only additions (mock API, not the real backend)
 
@@ -36,6 +38,7 @@ frontend works with both the current contract and the proposal.
 - `POST /dev/users/{id}/verification` requires a `note` when `status` is `rejected`.
 - `GET /dev/users/{id}/password-reset`: the latest reset link for a user, because the mock sends no email (it also logs the link to its console). Kept in memory only.
 - `npm run mock:reset` wipes the mock database and uploads.
+- Two more seeded users, `seller.individual@` and `buyer.individual@test.farmtohome.local`, are verified individual accounts.
 - The four seeded users get verification **document records without files** (enough for status screens). They never get products.
 
 ## Frontend decisions

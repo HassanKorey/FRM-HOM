@@ -111,7 +111,11 @@ export function InquiryCard({
               <span className="inline-flex flex-wrap items-center gap-1.5">
                 From <span className="font-semibold">{inquiry.buyer.businessName}</span>
                 <span className="text-muted">
-                  ({BUSINESS_TYPE_LABELS[inquiry.buyer.businessType] ?? inquiry.buyer.businessType}, {inquiry.buyer.state})
+                  (
+                  {inquiry.buyer.accountType === 'individual' || !inquiry.buyer.businessType
+                    ? 'Individual'
+                    : (BUSINESS_TYPE_LABELS[inquiry.buyer.businessType] ?? inquiry.buyer.businessType)}
+                  , {inquiry.buyer.state})
                 </span>
                 {inquiry.buyer.verified ? <VerifiedBadge label="Verified buyer" /> : null}
               </span>

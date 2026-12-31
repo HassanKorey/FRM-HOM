@@ -11,6 +11,8 @@ export const ROOT = process.env.MOCK_STORAGE_DIR
 export const DATA_DIR = path.join(ROOT, 'data');
 export const UPLOAD_DIR = path.join(ROOT, 'uploads');
 export const PRODUCT_UPLOAD_DIR = path.join(UPLOAD_DIR, 'products');
+// Profile pictures are public, like product images.
+export const AVATAR_UPLOAD_DIR = path.join(UPLOAD_DIR, 'avatars');
 // Verification documents are stored here and are NEVER served over HTTP.
 export const DOCUMENT_UPLOAD_DIR = path.join(UPLOAD_DIR, 'documents');
 const DB_FILE = path.join(DATA_DIR, 'db.json');
@@ -26,7 +28,7 @@ const empty = () => ({
 });
 
 export function ensureDirs() {
-  for (const dir of [DATA_DIR, PRODUCT_UPLOAD_DIR, DOCUMENT_UPLOAD_DIR]) {
+  for (const dir of [DATA_DIR, PRODUCT_UPLOAD_DIR, AVATAR_UPLOAD_DIR, DOCUMENT_UPLOAD_DIR]) {
     fs.mkdirSync(dir, { recursive: true });
   }
 }

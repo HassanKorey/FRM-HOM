@@ -1,14 +1,17 @@
 // Request validation mirroring docs/API_CONTRACT.md. Each validator returns
 // { value, fields } where `fields` maps request field names to messages.
 import {
+  ACCOUNT_TYPES,
   BUSINESS_TYPES,
   DATE_RE,
   EMAIL_RE,
   NIGERIAN_STATES,
+  NIN_RE,
   PHONE_E164_RE,
   PRODUCT_CATEGORIES,
   SEAFOOD_FORMS,
   UNITS_BY_CATEGORY,
+  ninRequired,
 } from './constants.js';
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -37,6 +40,8 @@ export function validateRegister(body) {
   const b = isObj(body) ? body : {};
   const fields = {};
   if (b.role !== 'farmer' && b.role !== 'buyer') fields.role = 'Choose Farmer or Buyer.';
+  if (!ACCOUNT_TYPES.includes(b.accountType))
+    fields.accountType = 'Choose whether you are signing up as an individual or a business.';
   const fullName = text(fields, 'fullName', b.fullName, { min: 2, max: 80, label: 'Full name' });
   const email = str(b.email).toLowerCase();
   if (!EMAIL_RE.test(email)) fields.email = 'Enter a valid email address.';
@@ -46,13 +51,38 @@ export function validateRegister(body) {
     fields.password = 'Password must be at least 8 characters.';
   else if (b.password.length > 128) fields.password = 'Password must be at most 128 characters.';
   if (b.acceptedTerms !== true) fields.acceptedTerms = 'You must accept the terms to continue.';
-  return { value: { role: b.role, fullName, email, phone, password: b.password }, fields };
+  return {
+    value: { role: b.role, accountType: b.accountType, fullName, email, phone, password: b.password },
+    fields,
+  };
 }
 
-export function validateFarmerProfile(body) {
+/**
+ * NIN is write-only: it is returned as `nin` (to store) and never echoed back.
+ * Omitting it keeps the stored one; it is required only when none is stored yet.
+ */
+function validateNin(fields, raw, { required, hasNin }) {
+  const v = typeof raw === 'string' ? raw.replace(/\s+/g, '') : '';
+  if (!v) {
+    if (required && !hasNin) fields.nin = 'Enter your NIN.';
+    return null;
+  }
+  if (!NIN_RE.test(v)) fields.nin = 'NIN must be 11 digits.';
+  return v;
+}
+
+/** ctx: { accountType: 'individual' | 'business', hasNin: boolean } */
+export function validateFarmerProfile(body, ctx) {
   const b = isObj(body) ? body : {};
   const fields = {};
-  const farmName = text(fields, 'farmName', b.farmName, { min: 2, max: 100, label: 'Farm name' });
+  const isBusiness = ctx.accountType === 'business';
+  // Individuals may leave this blank; they are shown by their own name.
+  const farmName = text(fields, 'farmName', b.farmName, {
+    min: 2,
+    max: 100,
+    label: 'Farm name',
+    optional: !isBusiness,
+  });
   if (!NIGERIAN_STATES.includes(b.state)) fields.state = 'Choose a state.';
   const town = text(fields, 'town', b.town, { min: 2, max: 60, label: 'Town' });
   const address = text(fields, 'address', b.address, { min: 5, max: 200, label: 'Address' });
@@ -73,15 +103,44 @@ export function validateFarmerProfile(body) {
     else experienceYears = b.experienceYears;
   }
   const about = text(fields, 'about', b.about, { max: 500, label: 'About', optional: true });
+  const nin = validateNin(fields, b.nin, { required: ninRequired('farmer', ctx.accountType), hasNin: ctx.hasNin });
   return {
     value: { farmName, state: b.state, town, address, produceCategories, experienceYears, about },
+    nin,
     fields,
   };
 }
 
-export function validateBuyerProfile(body) {
+/** ctx: { accountType, hasNin, fullName }. Individuals give no business details. */
+export function validateBuyerProfile(body, ctx) {
   const b = isObj(body) ? body : {};
   const fields = {};
+  const nin = validateNin(fields, b.nin, { required: ninRequired('buyer', ctx.accountType), hasNin: ctx.hasNin });
+  if (ctx.accountType === 'individual') {
+    const address = text(fields, 'address', b.address, { min: 5, max: 200, label: 'Address' });
+    if (!NIGERIAN_STATES.includes(b.state)) fields.state = 'Choose a state.';
+    const town = text(fields, 'town', b.town, { min: 2, max: 60, label: 'Town' });
+    const weeklyNeedsNote = text(fields, 'weeklyNeedsNote', b.weeklyNeedsNote, {
+      max: 500,
+      label: 'Weekly needs',
+      optional: true,
+    });
+    return {
+      value: {
+        businessName: null,
+        businessType: null,
+        contactPersonName: ctx.fullName,
+        contactPersonRole: null,
+        address,
+        state: b.state,
+        town,
+        cacNumber: null,
+        weeklyNeedsNote,
+      },
+      nin,
+      fields,
+    };
+  }
   const businessName = text(fields, 'businessName', b.businessName, {
     min: 2,
     max: 100,
@@ -123,6 +182,7 @@ export function validateBuyerProfile(body) {
       cacNumber,
       weeklyNeedsNote,
     },
+    nin,
     fields,
   };
 }

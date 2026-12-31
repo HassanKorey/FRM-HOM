@@ -27,6 +27,9 @@ test('farmer registers, gets verified and publishes a listing that appears in th
 
   // 2. Register as a farmer.
   await page.goto('/register/farmer');
+  // The radio is visually hidden inside a card; people click the card.
+  await page.locator('label', { hasText: 'A farm business' }).click();
+  await expect(page.getByRole('radio', { name: /A farm business/ })).toBeChecked();
   await page.getByLabel('Full name').fill('Amina Yusuf');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Phone number').fill(`0803${suffix}`);
@@ -41,6 +44,7 @@ test('farmer registers, gets verified and publishes a listing that appears in th
   await page.getByLabel('State').selectOption({ label: 'Kwara' });
   await page.getByLabel('Town').fill('Ilorin');
   await page.getByLabel('Farm address').fill('Km 5, Ilorin-Jebba Road');
+  await page.getByLabel(/^NIN/).fill(`123${suffix}`.padEnd(11, '0'));
   await page.getByRole('checkbox', { name: 'Vegetables' }).check({ force: true });
   await page.getByRole('button', { name: 'Save and continue' }).click();
 
@@ -106,6 +110,7 @@ test('a user resets a forgotten password from the emailed link', async ({ page, 
   const reg = await request.post(`${API_URL}/v1/auth/register`, {
     data: {
       role: 'buyer',
+      accountType: 'individual',
       fullName: 'Tunde Bello',
       email,
       phone: `+234813${suffix}`,

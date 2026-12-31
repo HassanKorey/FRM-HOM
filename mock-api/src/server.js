@@ -1,4 +1,4 @@
-// FarmToHome mock API. DEV ONLY. Implements docs/API_CONTRACT.md v0.1.
+// FarmToHome mock API. DEV ONLY. Implements docs/API_CONTRACT.md v0.2.
 // Starts empty: no products, no inquiries. See README for seeding test users.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -9,7 +9,6 @@ import multer from 'multer';
 
 import * as store from './db.js';
 import {
-  DOCUMENTS_BY_ROLE,
   DOCUMENT_MIME,
   IMAGE_MIME,
   INQUIRY_STATUSES,
@@ -19,6 +18,9 @@ import {
   PRODUCT_STATUSES,
   SETTABLE_PRODUCT_STATUSES,
   VERIFICATION_STATUSES,
+  accountTypeOf,
+  documentsFor,
+  ninRequired,
 } from './constants.js';
 import {
   EXT_BY_MIME,
@@ -161,30 +163,46 @@ const imageUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: LIMITS.imageMaxBytes, files: LIMITS.maxImagesPerProduct },
 });
+const avatarUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: LIMITS.imageMaxBytes, files: 1 },
+});
 const documentUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: LIMITS.documentMaxBytes, files: 1 },
 });
 
-// Product images are public. Verification documents are never served.
+// Product images and profile pictures are public. Verification documents are never served.
 app.use(
   '/files/products',
   express.static(store.PRODUCT_UPLOAD_DIR, { maxAge: '7d', immutable: true, fallthrough: true }),
+);
+app.use(
+  '/files/avatars',
+  express.static(store.AVATAR_UPLOAD_DIR, { maxAge: '7d', immutable: true, fallthrough: true }),
 );
 
 // ---------------------------------------------------------------------------
 // DTO mappers
 // ---------------------------------------------------------------------------
+/** The NIN itself is never returned: only its last four digits. */
+function profileDto(u) {
+  if (!u.profile) return null;
+  return { ...u.profile, ninLast4: u.nin ? u.nin.slice(-4) : null };
+}
+
 function userDto(u) {
   return {
     id: u.id,
     role: u.role,
+    accountType: accountTypeOf(u),
     fullName: u.fullName,
     email: u.email,
     phone: u.phone,
     verificationStatus: u.verificationStatus,
     profileComplete: u.profile != null,
-    profile: u.profile ?? null,
+    profile: profileDto(u),
+    avatarUrl: u.avatarUrl ?? null,
     createdAt: u.createdAt,
   };
 }
@@ -200,11 +218,17 @@ function productImages(productId) {
     .map((i) => ({ id: i.id, url: i.url, sortOrder: i.sortOrder }));
 }
 
+/** The name buyers see: the farm name, or the seller's own name for individuals. */
+const sellerName = (f) => f?.profile?.farmName || f?.fullName || '';
+const buyerName = (b) => b?.profile?.businessName || b?.fullName || '';
+
 function farmerSummary(farmerId) {
   const f = db.users.find((u) => u.id === farmerId);
   return {
     id: farmerId,
-    farmName: f?.profile?.farmName ?? f?.fullName ?? '',
+    farmName: sellerName(f),
+    accountType: f ? accountTypeOf(f) : 'business',
+    avatarUrl: f?.avatarUrl ?? null,
     state: f?.profile?.state ?? '',
     town: f?.profile?.town ?? '',
     verified: f?.verificationStatus === 'verified',
@@ -242,7 +266,7 @@ function inquiryDto(q, viewer) {
     counterpartContact =
       viewer.id === q.buyerId
         ? { name: farmer?.fullName ?? '', phone: farmer?.phone ?? '' }
-        : { name: buyer?.profile?.contactPersonName ?? buyer?.fullName ?? '', phone: buyer?.phone ?? '' };
+        : { name: buyer?.profile?.contactPersonName || buyer?.fullName || '', phone: buyer?.phone ?? '' };
   }
   return {
     id: q.id,
@@ -255,12 +279,13 @@ function inquiryDto(q, viewer) {
     },
     buyer: {
       id: q.buyerId,
-      businessName: buyer?.profile?.businessName ?? buyer?.fullName ?? '',
-      businessType: buyer?.profile?.businessType ?? 'other',
+      businessName: buyerName(buyer),
+      businessType: buyer && accountTypeOf(buyer) === 'individual' ? null : (buyer?.profile?.businessType ?? 'other'),
+      accountType: buyer ? accountTypeOf(buyer) : 'business',
       state: buyer?.profile?.state ?? '',
       verified: buyer?.verificationStatus === 'verified',
     },
-    farmer: { id: q.farmerId, farmName: farmer?.profile?.farmName ?? farmer?.fullName ?? '' },
+    farmer: { id: q.farmerId, farmName: sellerName(farmer) },
     quantity: q.quantity,
     deliveryLocation: q.deliveryLocation,
     neededBy: q.neededBy,
@@ -305,6 +330,7 @@ v1.post('/auth/register', rateLimit(20, 60_000), (req, res) => {
   const user = {
     id: newId(),
     role: value.role,
+    accountType: value.accountType,
     fullName: value.fullName,
     email: value.email,
     phone: value.phone,
@@ -314,6 +340,8 @@ v1.post('/auth/register', rateLimit(20, 60_000), (req, res) => {
     verificationNote: null,
     submittedAt: null,
     profile: null,
+    nin: null,
+    avatarUrl: null,
     createdAt: now(),
   };
   db.users.push(user);
@@ -402,7 +430,7 @@ v1.post('/auth/reset-password', rateLimit(10, 60_000), (req, res) => {
 
 // 4.2 Profile ----------------------------------------------------------------
 v1.get('/me/profile', requireRole('farmer', 'buyer'), (req, res) => {
-  res.json({ profile: req.user.profile ?? null });
+  res.json({ profile: profileDto(req.user) });
 });
 
 v1.put('/me/profile', requireRole('farmer', 'buyer'), (req, res) => {
@@ -413,13 +441,43 @@ v1.put('/me/profile', requireRole('farmer', 'buyer'), (req, res) => {
   if (u.verificationStatus === 'verified') {
     throw E.forbidden('Your profile is verified. Contact support to change verified details.');
   }
-  const { value, fields } =
-    u.role === 'farmer' ? validateFarmerProfile(req.body) : validateBuyerProfile(req.body);
+  const ctx = { accountType: accountTypeOf(u), hasNin: !!u.nin, fullName: u.fullName };
+  const { value, nin, fields } =
+    u.role === 'farmer' ? validateFarmerProfile(req.body, ctx) : validateBuyerProfile(req.body, ctx);
   assertValid(fields);
   u.profile = value;
+  // A real backend must encrypt the NIN at rest and may check it with NIMC.
+  if (nin) u.nin = nin;
   store.save();
   res.json({ user: userDto(u) });
 });
+
+// Profile picture (contract 4.2). Allowed in any verification status.
+v1.post('/me/avatar', requireRole('farmer', 'buyer'), avatarUpload.single('file'), (req, res) => {
+  const u = req.user;
+  if (!req.file) throw E.invalid({ file: 'Choose a photo to upload.' });
+  const mime = sniffMime(req.file.buffer);
+  if (!mime || !IMAGE_MIME.includes(mime)) throw E.badType('Profile pictures must be JPEG, PNG or WebP.');
+  removeAvatarFile(u);
+  const name = `${newId()}.${EXT_BY_MIME[mime]}`;
+  fs.writeFileSync(path.join(store.AVATAR_UPLOAD_DIR, name), req.file.buffer);
+  u.avatarUrl = `/files/avatars/${name}`;
+  store.save();
+  res.json({ user: userDto(u) });
+});
+
+v1.delete('/me/avatar', requireRole('farmer', 'buyer'), (req, res) => {
+  removeAvatarFile(req.user);
+  req.user.avatarUrl = null;
+  store.save();
+  res.json({ user: userDto(req.user) });
+});
+
+function removeAvatarFile(u) {
+  if (!u.avatarUrl) return;
+  const name = path.basename(u.avatarUrl);
+  fs.rmSync(path.join(store.AVATAR_UPLOAD_DIR, name), { force: true });
+}
 
 // 4.3 Verification -------------------------------------------------------------
 function verificationDto(u) {
@@ -427,7 +485,7 @@ function verificationDto(u) {
     status: u.verificationStatus,
     note: u.verificationStatus === 'rejected' ? (u.verificationNote ?? null) : null,
     submittedAt: u.submittedAt ?? null,
-    requiredDocuments: DOCUMENTS_BY_ROLE[u.role].map((d) => {
+    requiredDocuments: documentsFor(u).map((d) => {
       const doc = db.documents.find((x) => x.userId === u.id && x.type === d.type);
       return { ...d, document: doc ? documentDto(doc) : null };
     }),
@@ -456,7 +514,7 @@ v1.post(
   documentUpload.single('file'),
   (req, res) => {
     const u = req.user;
-    const allowed = DOCUMENTS_BY_ROLE[u.role].map((d) => d.type);
+    const allowed = documentsFor(u).map((d) => d.type);
     const type = req.body?.type;
     const fields = {};
     if (!allowed.includes(type)) fields.type = 'Choose a valid document type.';
@@ -509,7 +567,10 @@ v1.post('/me/verification/submit', requireRole('farmer', 'buyer'), (req, res) =>
   if (u.verificationStatus === 'verified') throw E.conflict('Your account is already verified.');
   const fields = {};
   if (!u.profile) fields.profile = 'Complete your profile first.';
-  for (const d of DOCUMENTS_BY_ROLE[u.role]) {
+  else if (ninRequired(u.role, accountTypeOf(u))) {
+    if (!u.nin) fields.nin = 'Add your NIN to your profile.';
+  }
+  for (const d of documentsFor(u)) {
     if (d.required && !db.documents.some((x) => x.userId === u.id && x.type === d.type)) {
       fields[d.type] = `${d.label} is required.`;
     }
@@ -804,6 +865,7 @@ if (DEV_ROUTES) {
       items: db.users.map((u) => ({
         id: u.id,
         role: u.role,
+        accountType: accountTypeOf(u),
         fullName: u.fullName,
         email: u.email,
         verificationStatus: u.verificationStatus,

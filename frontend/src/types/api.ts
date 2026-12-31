@@ -1,10 +1,12 @@
 /**
- * Types mirroring docs/API_CONTRACT.md (v0.1) exactly.
+ * Types mirroring docs/API_CONTRACT.md (v0.2) exactly.
  * If you change anything here, change the contract first and tell the backend developer.
  */
 
 // ---- 2. Enumerations ---------------------------------------------------------
 export type Role = 'farmer' | 'buyer' | 'admin';
+/** Individuals need no CAC or business details; sellers and individual buyers give a NIN. */
+export type AccountType = 'individual' | 'business';
 export type VerificationStatus = 'unverified' | 'pending' | 'verified' | 'rejected';
 export type ProductCategory =
   | 'vegetables'
@@ -62,8 +64,17 @@ export interface Page<T> {
 }
 
 // ---- 3. Data shapes -------------------------------------------------------------
-export interface FarmerProfile {
-  farmName: string;
+/** NIN is write-only: send `nin` to set it, read back only `ninLast4`. */
+interface NinFields {
+  /** 11 digits. Send only to set or change it; omitting it keeps the stored one. */
+  nin?: string;
+  /** Last four digits of the stored NIN; never the full number. Read-only. */
+  ninLast4?: string | null;
+}
+
+export interface FarmerProfile extends NinFields {
+  /** Required for business sellers; individuals may leave it null and are shown by their own name. */
+  farmName: string | null;
   state: string;
   town: string;
   address: string;
@@ -73,9 +84,11 @@ export interface FarmerProfile {
   about?: string | null;
 }
 
-export interface BuyerProfile {
-  businessName: string;
-  businessType: BusinessType;
+/** For individual buyers the server sets businessName, businessType and cacNumber to null. */
+export interface BuyerProfile extends NinFields {
+  businessName: string | null;
+  businessType: BusinessType | null;
+  /** Individuals: set by the server to their full name. */
   contactPersonName: string;
   contactPersonRole?: string | null;
   address: string;
@@ -90,6 +103,7 @@ export type Profile = FarmerProfile | BuyerProfile;
 export interface User {
   id: string;
   role: Role;
+  accountType: AccountType;
   fullName: string;
   email: string;
   /** E.164, e.g. "+2348031234567". */
@@ -97,6 +111,8 @@ export interface User {
   verificationStatus: VerificationStatus;
   profileComplete: boolean;
   profile: Profile | null;
+  /** Public URL of the profile picture, or null. */
+  avatarUrl: string | null;
   createdAt: IsoDateTime;
 }
 
@@ -124,7 +140,10 @@ export interface ProductImage {
 
 export interface ProductFarmer {
   id: string;
+  /** The farm name, or the seller's own name for individuals. */
   farmName: string;
+  accountType: AccountType;
+  avatarUrl: string | null;
   state: string;
   town: string;
   verified: boolean;
@@ -174,8 +193,10 @@ export interface Inquiry {
   product: { id: string; name: string; unit: Unit; price: number; imageUrl: string | null };
   buyer: {
     id: string;
+    /** The business name, or the buyer's own name for individuals. */
     businessName: string;
-    businessType: BusinessType;
+    businessType: BusinessType | null;
+    accountType: AccountType;
     state: string;
     verified: boolean;
   };
@@ -223,6 +244,7 @@ export interface VerificationState {
 // ---- 4. Requests / responses ------------------------------------------------------
 export interface RegisterInput {
   role: 'farmer' | 'buyer';
+  accountType: AccountType;
   fullName: string;
   email: string;
   phone: string;

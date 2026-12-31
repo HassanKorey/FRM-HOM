@@ -7,6 +7,9 @@ const newPasswordSchema = z
   .max(128, 'Password must be at most 128 characters.');
 
 export const registerSchema = z.object({
+  accountType: z.enum(['individual', 'business'], {
+    error: 'Choose whether you are signing up as an individual or a business.',
+  }),
   fullName: text('Full name', 2, 80),
   email: emailSchema,
   phone: phoneSchema,

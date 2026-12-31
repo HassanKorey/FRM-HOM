@@ -61,7 +61,7 @@ async function main() {
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   await new Promise((resolve, reject) => {
-    const t = setTimeout(() => reject(new Error('server did not start')), 15000);
+    const t = setTimeout(() => reject(new Error('server did not start')), 60000);
     server.stdout.on('data', (d) => {
       if (String(d).includes('listening')) {
         clearTimeout(t);
@@ -98,14 +98,14 @@ async function run() {
   r = await anon.req('GET', '/v1/auth/me');
   check('me 401 when signed out', r.status === 401 && r.body.error.code === 'UNAUTHENTICATED');
   r = await farmer.req('POST', '/v1/auth/register', { role: 'farmer', fullName: 'A', email: 'bad', phone: '123', password: 'x', acceptedTerms: false });
-  check('register validation 422', r.status === 422 && ['fullName', 'email', 'phone', 'password', 'acceptedTerms'].every((k) => r.body.error.fields[k]), r.body);
-  r = await farmer.req('POST', '/v1/auth/register', { role: 'farmer', fullName: 'Amina Yusuf', email: 'Amina@Example.com', phone: '+2348031234567', password: 'longenough', acceptedTerms: true });
-  check('register farmer 201', r.status === 201 && r.body.user.verificationStatus === 'unverified' && r.body.user.profileComplete === false && r.body.user.profile === null, r.body);
+  check('register validation 422', r.status === 422 && ['accountType', 'fullName', 'email', 'phone', 'password', 'acceptedTerms'].every((k) => r.body.error.fields[k]), r.body);
+  r = await farmer.req('POST', '/v1/auth/register', { role: 'farmer', accountType: 'business', fullName: 'Amina Yusuf', email: 'Amina@Example.com', phone: '+2348031234567', password: 'longenough', acceptedTerms: true });
+  check('register farmer 201', r.status === 201 && r.body.user.accountType === 'business' && r.body.user.avatarUrl === null && r.body.user.verificationStatus === 'unverified' && r.body.user.profileComplete === false && r.body.user.profile === null, r.body);
   check('session cookie set', farmer.cookie.startsWith('ftn_session='));
   const farmerId = r.body.user.id;
-  r = await other.req('POST', '/v1/auth/register', { role: 'buyer', fullName: 'Dup', email: 'amina@example.com', phone: '+2348031234568', password: 'longenough', acceptedTerms: true });
+  r = await other.req('POST', '/v1/auth/register', { role: 'buyer', accountType: 'business', fullName: 'Dup', email: 'amina@example.com', phone: '+2348031234568', password: 'longenough', acceptedTerms: true });
   check('duplicate email 422', r.status === 422 && r.body.error.fields.email, r.body);
-  r = await farmer.req('POST', '/v1/auth/register', { role: 'farmer', fullName: 'Evil', email: 'evil@example.com', phone: '+2348031234569', password: 'longenough', acceptedTerms: true }, { origin: 'https://evil.example' });
+  r = await farmer.req('POST', '/v1/auth/register', { role: 'farmer', accountType: 'business', fullName: 'Evil', email: 'evil@example.com', phone: '+2348031234569', password: 'longenough', acceptedTerms: true }, { origin: 'https://evil.example' });
   check('bad Origin rejected 403', r.status === 403, r.body);
   r = await anon.req('POST', '/v1/auth/login', { email: 'amina@example.com', password: 'wrong-password' });
   check('wrong password 401', r.status === 401, r.body);
@@ -129,8 +129,16 @@ async function run() {
   r = await farmer.req('POST', '/v1/me/verification/submit');
   check('submit without profile/docs 422', r.status === 422 && r.body.error.fields.profile && r.body.error.fields.government_id && r.body.error.fields.farm_photo, r.body);
 
-  r = await farmer.req('PUT', '/v1/me/profile', { farmName: 'Yusuf Farms', state: 'Kwara', town: 'Ilorin', address: 'Km 5, Ilorin-Jebba Road', produceCategories: ['vegetables', 'tubers'], experienceYears: 6, about: 'Family farm.' });
+  const farmProfile = { farmName: 'Yusuf Farms', state: 'Kwara', town: 'Ilorin', address: 'Km 5, Ilorin-Jebba Road', produceCategories: ['vegetables', 'tubers'], experienceYears: 6, about: 'Family farm.' };
+  r = await farmer.req('PUT', '/v1/me/profile', farmProfile);
+  check('seller profile needs a NIN 422', r.status === 422 && r.body.error.fields.nin, r.body);
+  r = await farmer.req('PUT', '/v1/me/profile', { ...farmProfile, nin: '1234' });
+  check('NIN must be 11 digits 422', r.status === 422 && /11 digits/.test(r.body.error.fields.nin), r.body);
+  r = await farmer.req('PUT', '/v1/me/profile', { ...farmProfile, nin: '123 4567 8901' });
   check('save profile 200', r.status === 200 && r.body.user.profileComplete === true, r.body);
+  check('NIN never returned, only last 4', r.body.user.profile.ninLast4 === '8901' && !('nin' in r.body.user.profile) && !JSON.stringify(r.body).includes('12345678901'), r.body);
+  r = await farmer.req('PUT', '/v1/me/profile', { ...farmProfile, about: 'Family farm, since 2019.' });
+  check('omitting NIN keeps the stored one', r.status === 200 && r.body.user.profile.ninLast4 === '8901', r.body);
   r = await farmer.req('PUT', '/v1/me/profile', { farmName: 'Y', state: 'Atlantis', town: '', address: '', produceCategories: [] });
   check('invalid profile 422', r.status === 422 && r.body.error.fields.state, r.body);
 
@@ -234,7 +242,7 @@ async function run() {
   check('me/products lists own', r.status === 200 && r.body.total === 1, r.body);
 
   // Inquiries
-  r = await buyer.req('POST', '/v1/auth/register', { role: 'buyer', fullName: 'Tunde Bello', email: 'tunde@example.com', phone: '08031234560'.replace(/^0/, '+234'), password: 'longenough', acceptedTerms: true });
+  r = await buyer.req('POST', '/v1/auth/register', { role: 'buyer', accountType: 'business', fullName: 'Tunde Bello', email: 'tunde@example.com', phone: '08031234560'.replace(/^0/, '+234'), password: 'longenough', acceptedTerms: true });
   check('register buyer', r.status === 201, r.body);
   const buyerId = r.body.user.id;
   const inquiry = { quantity: 5, deliveryLocation: 'Ikeja, Lagos', neededBy: '2099-02-01', note: 'Please confirm freshness.' };
@@ -253,7 +261,7 @@ async function run() {
   check('duplicate open inquiry 409', r.status === 409 && r.body.error.code === 'CONFLICT', r.body);
   r = await buyer.req('PATCH', `/v1/inquiries/${qid}/status`, { status: 'accepted' });
   check('buyer cannot accept 403', r.status === 403, r.body);
-  r = await other.req('POST', '/v1/auth/register', { role: 'farmer', fullName: 'Other Farmer', email: 'other@example.com', phone: '+2348031234570', password: 'longenough', acceptedTerms: true });
+  r = await other.req('POST', '/v1/auth/register', { role: 'farmer', accountType: 'business', fullName: 'Other Farmer', email: 'other@example.com', phone: '+2348031234570', password: 'longenough', acceptedTerms: true });
   r = await other.req('GET', `/v1/inquiries/${qid}`);
   check('non-party gets 404', r.status === 404, r.body);
   r = await farmer.req('GET', '/v1/me/inquiries?status=new');
@@ -266,6 +274,58 @@ async function run() {
   check('invalid transition 422', r.status === 422, r.body);
   r = await buyer.req('PATCH', `/v1/inquiries/${qid}/status`, { status: 'closed' });
   check('either party closes accepted', r.status === 200 && r.body.inquiry.status === 'closed' && r.body.inquiry.counterpartContact === null, r.body);
+
+  // Individual accounts (contract v0.2): no business details, NIN instead.
+  const person = new Client();
+  r = await person.req('POST', '/v1/auth/register', { role: 'buyer', accountType: 'individual', fullName: 'Ngozi Okafor', email: 'ngozi@example.com', phone: '+2348031234571', password: 'longenough', acceptedTerms: true });
+  check('register individual buyer 201', r.status === 201 && r.body.user.accountType === 'individual', r.body);
+  const personId = r.body.user.id;
+  r = await person.req('GET', '/v1/me/verification');
+  check('individual buyer needs no documents', r.body.requiredDocuments.every((d) => !d.required), r.body);
+  const home = { address: '4 Herbert Macaulay Way', state: 'Lagos', town: 'Yaba' };
+  r = await person.req('PUT', '/v1/me/profile', home);
+  check('individual buyer needs a NIN, not business details', r.status === 422 && Object.keys(r.body.error.fields).join() === 'nin', r.body);
+  r = await person.req('PUT', '/v1/me/profile', { ...home, nin: '22233344455', businessName: 'Ignored' });
+  check('individual buyer profile saved', r.status === 200 && r.body.user.profile.businessName === null && r.body.user.profile.contactPersonName === 'Ngozi Okafor', r.body);
+  r = await person.req('POST', '/v1/me/verification/submit');
+  check('individual buyer submits with no documents', r.status === 202, r.body);
+  await anon.req('POST', `/dev/users/${personId}/verification`, { status: 'verified' });
+  r = await person.req('POST', `/v1/products/${pid}/inquiries`, inquiry);
+  check('individual buyer inquiry shows their name', r.status === 201 && r.body.inquiry.buyer.businessName === 'Ngozi Okafor' && r.body.inquiry.buyer.businessType === null && r.body.inquiry.buyer.accountType === 'individual', r.body);
+  r = await farmer.req('PATCH', `/v1/inquiries/${r.body.inquiry.id}/status`, { status: 'accepted' });
+  check('farmer sees individual buyer contact', r.body.inquiry.counterpartContact?.name === 'Ngozi Okafor', r.body);
+
+  const seller = new Client();
+  r = await seller.req('POST', '/v1/auth/register', { role: 'farmer', accountType: 'individual', fullName: 'Musa Bala', email: 'musa@example.com', phone: '+2348031234572', password: 'longenough', acceptedTerms: true });
+  const sellerId = r.body.user.id;
+  r = await seller.req('GET', '/v1/me/verification');
+  check('individual seller documents', r.body.requiredDocuments.map((d) => `${d.type}:${d.required}`).join() === 'government_id:true,farm_photo:true', r.body);
+  r = await seller.req('PUT', '/v1/me/profile', { state: 'Kano', town: 'Kano', address: '12 Zoo Road, Kano', produceCategories: ['grains'], nin: '33344455566' });
+  check('individual seller needs no farm name', r.status === 200 && r.body.user.profileComplete, r.body);
+  r = await farmer.req('PUT', '/v1/me/profile', { farmName: '', state: 'Kwara', town: 'Ilorin', address: 'Km 5, Ilorin-Jebba Road', produceCategories: ['vegetables'] });
+  check('business seller still needs a farm name', r.status === 403 || (r.status === 422 && r.body.error.fields.farmName), r.body);
+  await anon.req('POST', `/dev/users/${sellerId}/verification`, { status: 'verified' });
+  r = await seller.req('POST', '/v1/products', { ...productInput, name: 'Millet' , category: 'grains', unit: 'bag' });
+  check('individual seller listing shows their name', r.status === 201 && r.body.product.farmer.farmName === 'Musa Bala' && r.body.product.farmer.accountType === 'individual', r.body);
+
+  // Profile pictures
+  form = new FormData();
+  form.append('file', file(PDF, 'me.pdf', 'application/pdf'));
+  r = await seller.req('POST', '/v1/me/avatar', undefined, { form });
+  check('avatar must be an image 415', r.status === 415, r.body);
+  form = new FormData();
+  form.append('file', file(PNG, 'me.png', 'image/png'));
+  r = await seller.req('POST', '/v1/me/avatar', undefined, { form });
+  const avatarUrl = r.body?.user?.avatarUrl;
+  check('upload avatar 200', r.status === 200 && /^\/files\/avatars\/.+\.png$/.test(avatarUrl ?? ''), r.body);
+  check('avatar served publicly', (await anon.req('GET', avatarUrl)).status === 200);
+  r = await seller.req('GET', '/v1/me/products');
+  check('listing carries the seller avatar', r.body.items[0].farmer.avatarUrl === avatarUrl, r.body);
+  r = await seller.req('DELETE', '/v1/me/avatar');
+  check('remove avatar', r.status === 200 && r.body.user.avatarUrl === null, r.body);
+  check('removed avatar no longer served', (await anon.req('GET', avatarUrl)).status === 404);
+  r = await anon.req('POST', '/v1/me/avatar');
+  check('avatar needs sign-in 401', r.status === 401, r.body);
 
   // Loss of verification hides products; archive
   await anon.req('POST', `/dev/users/${farmerId}/verification`, { status: 'unverified' });

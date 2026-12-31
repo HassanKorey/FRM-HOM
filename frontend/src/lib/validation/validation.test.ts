@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { loginSchema, passwordsMatch, registerSchema, resetPasswordSchema } from './auth';
-import { buyerProfileSchema, farmerProfileSchema, toFarmerProfile } from './profile';
+import {
+  buyerProfileSchema,
+  farmerProfileSchema,
+  farmerProfileSchemaFor,
+  individualBuyerProfileSchemaFor,
+  ninNeeded,
+  toFarmerProfile,
+  toIndividualBuyerProfile,
+} from './profile';
 import { emptyProductForm, productFormSchema, toProductInput, type ProductFormValues } from './product';
 import { inquiryFormSchema, toInquiryInput } from './inquiry';
 
@@ -9,6 +17,7 @@ const errorsOf = (r: { success: boolean; error?: { issues: { path: PropertyKey[]
 
 describe('registerSchema', () => {
   const valid = {
+    accountType: 'individual' as const,
     fullName: 'Amina Yusuf',
     email: 'amina@example.com',
     phone: '0803 123 4567',
@@ -25,6 +34,9 @@ describe('registerSchema', () => {
     expect(e.phone).toBeDefined();
     expect(e.acceptedTerms).toBeDefined();
     expect(e.email).toBeDefined();
+  });
+  it('requires an account type', () => {
+    expect(errorsOf(registerSchema.safeParse({ ...valid, accountType: undefined })).accountType).toMatch(/individual or a business/);
   });
 });
 
@@ -59,6 +71,7 @@ describe('farmerProfileSchema', () => {
     produceCategories: ['vegetables', 'tubers'],
     experienceYears: '6',
     about: '',
+    nin: '',
   };
   it('accepts valid input and maps optional fields to null', () => {
     const r = farmerProfileSchema.safeParse(valid);
@@ -74,6 +87,55 @@ describe('farmerProfileSchema', () => {
     expect(e.state).toBeDefined();
     expect(e.produceCategories).toBeDefined();
     expect(e.about).toMatch(/500/);
+  });
+});
+
+describe('NIN and individual accounts', () => {
+  const farm = {
+    farmName: '',
+    state: 'Kano',
+    town: 'Kano',
+    address: '12 Zoo Road, Kano',
+    produceCategories: ['grains'],
+    experienceYears: '',
+    about: '',
+    nin: '',
+  };
+  it('requires a NIN only when none is on file', () => {
+    expect(errorsOf(farmerProfileSchemaFor({ individual: true, ninNeeded: true }).safeParse(farm)).nin).toBe('Enter your NIN.');
+    expect(farmerProfileSchemaFor({ individual: true, ninNeeded: false }).safeParse(farm).success).toBe(true);
+  });
+  it('accepts 11 digits with spaces, rejects anything else', () => {
+    const s = farmerProfileSchemaFor({ individual: true, ninNeeded: true });
+    expect(s.safeParse({ ...farm, nin: '123 4567 8901' }).success).toBe(true);
+    expect(errorsOf(s.safeParse({ ...farm, nin: '1234' })).nin).toMatch(/11 digits/);
+    expect(errorsOf(s.safeParse({ ...farm, nin: '1234567890a' })).nin).toMatch(/11 digits/);
+  });
+  it('lets individual sellers skip the farm name, but not businesses', () => {
+    const p = toFarmerProfile(farmerProfileSchemaFor({ individual: true, ninNeeded: true }).parse({ ...farm, nin: '123 4567 8901' }));
+    expect(p.farmName).toBeNull();
+    expect(p.nin).toBe('12345678901');
+    expect(errorsOf(farmerProfileSchemaFor({ individual: false, ninNeeded: false }).safeParse(farm)).farmName).toBeDefined();
+  });
+  it('does not send a blank NIN, so the stored one is kept', () => {
+    expect(toFarmerProfile({ ...farm, farmName: 'Bala Farms' })).not.toHaveProperty('nin');
+  });
+  it('individual buyers give only an address and a NIN', () => {
+    const s = individualBuyerProfileSchemaFor({ ninNeeded: true });
+    const v = s.parse({ address: '4 Herbert Macaulay Way', state: 'Lagos', town: 'Yaba', weeklyNeedsNote: '', nin: '22233344455' });
+    expect(toIndividualBuyerProfile(v, 'Ngozi Okafor')).toMatchObject({
+      businessName: null,
+      businessType: null,
+      cacNumber: null,
+      contactPersonName: 'Ngozi Okafor',
+      nin: '22233344455',
+    });
+  });
+  it('ninNeeded: sellers and individual buyers, unless already on file', () => {
+    expect(ninNeeded({ role: 'farmer', accountType: 'business', profile: null })).toBe(true);
+    expect(ninNeeded({ role: 'buyer', accountType: 'individual', profile: null })).toBe(true);
+    expect(ninNeeded({ role: 'buyer', accountType: 'business', profile: null })).toBe(false);
+    expect(ninNeeded({ role: 'farmer', accountType: 'individual', profile: { ...toFarmerProfile({ ...farm, farmName: 'x' }), ninLast4: '8901' } })).toBe(false);
   });
 });
 

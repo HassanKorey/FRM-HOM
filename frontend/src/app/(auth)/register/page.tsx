@@ -26,15 +26,15 @@ export default function RegisterPage() {
             <RoleCard
               href="/register/farmer"
               title="I'm a Farmer"
-              body="List your produce and receive inquiries from verified business buyers."
-              points={['Upload real photos of your produce', 'Accept or decline each inquiry']}
+              body="List your produce and receive inquiries from verified buyers."
+              points={['Sell on your own or as a farm business', 'Upload real photos of your produce', 'Accept or decline each inquiry']}
               variant="farmer"
             />
             <RoleCard
               href="/register/buyer"
               title="I'm a Buyer"
               body="Find produce direct from verified farms and send inquiries."
-              points={['For restaurants, hotels, bakeries, shops and more', 'See contact details once a farmer accepts']}
+              points={['Buy for your home, or for a restaurant, hotel, shop and more', 'No business registration needed to buy for yourself', 'See contact details once a farmer accepts']}
               variant="buyer"
             />
           </div>

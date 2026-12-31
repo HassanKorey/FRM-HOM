@@ -23,6 +23,7 @@ import {
   type ResetPasswordFormValues,
 } from '@/lib/validation/auth';
 import { FormField, Input, PasswordInput, PhoneInput, describedBy } from '@/components/ui/field';
+import { AccountTypeChoice } from './account-type-choice';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Alert } from '@/components/ui/alert';
 import { PageLoader } from '@/components/ui/spinner';
@@ -116,7 +117,13 @@ export function LoginForm() {
   );
 }
 
-export function RegisterAccountForm({ role }: { role: 'farmer' | 'buyer' }) {
+export function RegisterAccountForm({
+  role,
+  defaultAccountType,
+}: {
+  role: 'farmer' | 'buyer';
+  defaultAccountType?: 'individual' | 'business';
+}) {
   const router = useRouter();
   const handOff = useContext(AuthHandoff);
   const setMe = useSetMe();
@@ -128,7 +135,15 @@ export function RegisterAccountForm({ role }: { role: 'farmer' | 'buyer' }) {
     formState: { errors, isSubmitting },
   } = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
-    defaultValues: { fullName: '', email: '', phone: '', password: '', acceptedTerms: false },
+    defaultValues: {
+      // Left unset unless the link chose one: the user must pick.
+      accountType: defaultAccountType as RegisterFormValues['accountType'],
+      fullName: '',
+      email: '',
+      phone: '',
+      password: '',
+      acceptedTerms: false,
+    },
     mode: 'onBlur',
   });
 
@@ -137,6 +152,7 @@ export function RegisterAccountForm({ role }: { role: 'farmer' | 'buyer' }) {
     try {
       const user = await authApi.register({
         role,
+        accountType: values.accountType,
         fullName: values.fullName.trim(),
         email: values.email.trim().toLowerCase(),
         phone: normalizeNigerianPhone(values.phone) ?? values.phone,
@@ -148,7 +164,7 @@ export function RegisterAccountForm({ role }: { role: 'farmer' | 'buyer' }) {
       router.push('/verification');
     } catch (e) {
       setFormError(
-        formErrorFrom(e, setError, ['fullName', 'email', 'phone', 'password', 'acceptedTerms']),
+        formErrorFrom(e, setError, ['accountType', 'fullName', 'email', 'phone', 'password', 'acceptedTerms']),
       );
     }
   });
@@ -160,6 +176,7 @@ export function RegisterAccountForm({ role }: { role: 'farmer' | 'buyer' }) {
           {formError}
         </Alert>
       ) : null}
+      <AccountTypeChoice role={role} error={errors.accountType?.message} registration={register('accountType')} />
       <FormField label="Full name" htmlFor="fullName" required error={errors.fullName?.message}>
         <Input
           id="fullName"
