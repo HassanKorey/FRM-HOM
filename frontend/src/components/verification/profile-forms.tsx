@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Controller, useForm, useWatch, type FieldError, type UseFormRegisterReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { BuyerProfile, FarmerProfile, User } from '@/types/api';
 import { profileApi } from '@/lib/api/profile';
@@ -15,13 +15,18 @@ import {
 } from '@/lib/constants';
 import {
   buyerProfileSchema,
-  farmerProfileSchema,
+  farmerProfileSchemaFor,
   fromBuyerProfile,
   fromFarmerProfile,
+  fromIndividualBuyerProfile,
+  individualBuyerProfileSchemaFor,
+  ninNeeded,
   toBuyerProfile,
   toFarmerProfile,
+  toIndividualBuyerProfile,
   type BuyerProfileFormValues,
   type FarmerProfileFormValues,
+  type IndividualBuyerProfileFormValues,
 } from '@/lib/validation/profile';
 import { CharCount, FormField, Input, Select, Textarea, describedBy } from '@/components/ui/field';
 import { MultiSelectChips } from '@/components/ui/chips';
@@ -32,6 +37,7 @@ const ABOUT_HINT = 'What you grow or raise, and how. Buyers will see this.';
 const FIELD_KEYS = [
   'farmName', 'state', 'town', 'address', 'produceCategories', 'experienceYears', 'about',
   'businessName', 'businessType', 'contactPersonName', 'contactPersonRole', 'cacNumber', 'weeklyNeedsNote',
+  'nin',
 ];
 const stateOptions = NIGERIAN_STATES.map((s) => ({ value: s, label: s }));
 const categoryOptions = CATEGORIES.map((c) => ({ value: c, label: CATEGORY_LABELS[c] }));
@@ -53,8 +59,51 @@ function FormError({ message }: { message: string | null }) {
   );
 }
 
+/**
+ * NIN entry. Write-only: once one is on file we show its last four digits and
+ * a blank field keeps it.
+ */
+function NinField({
+  ninLast4,
+  error,
+  registration,
+}: {
+  ninLast4: string | null | undefined;
+  error: FieldError | undefined;
+  registration: UseFormRegisterReturn<'nin'>;
+}) {
+  const hint = ninLast4
+    ? `On file: ending ${ninLast4}. Leave blank to keep it.`
+    : '11 digits. Kept private: used only to confirm who you are, never shown to other users.';
+  return (
+    <FormField
+      label="NIN (National Identification Number)"
+      htmlFor="nin"
+      required={!ninLast4}
+      optional={!!ninLast4}
+      hint={hint}
+      error={error?.message}
+    >
+      <Input
+        id="nin"
+        inputMode="numeric"
+        autoComplete="off"
+        maxLength={14}
+        className="max-w-60"
+        placeholder={ninLast4 ? `•••• ${ninLast4}` : undefined}
+        invalid={!!error}
+        {...describedBy('nin', { error: error?.message, hint: true })}
+        {...registration}
+      />
+    </FormField>
+  );
+}
+
 export function FarmerProfileForm({ user, onSaved, submitLabel = 'Save profile', secondaryAction }: FormProps) {
   const [formError, setFormError] = useState<string | null>(null);
+  const individual = user.accountType === 'individual';
+  const needsNin = ninNeeded(user);
+  const schema = useMemo(() => farmerProfileSchemaFor({ individual, ninNeeded: needsNin }), [individual, needsNin]);
   const {
     register,
     handleSubmit,
@@ -62,7 +111,7 @@ export function FarmerProfileForm({ user, onSaved, submitLabel = 'Save profile',
     setError,
     formState: { errors, isSubmitting },
   } = useForm<FarmerProfileFormValues>({
-    resolver: zodResolver(farmerProfileSchema),
+    resolver: zodResolver(schema),
     defaultValues: fromFarmerProfile(user.profile as FarmerProfile | null),
     mode: 'onBlur',
   });
@@ -82,12 +131,19 @@ export function FarmerProfileForm({ user, onSaved, submitLabel = 'Save profile',
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
       <FormError message={formError} />
-      <FormField label="Farm name" htmlFor="farmName" required error={errors.farmName?.message}>
+      <FormField
+        label="Farm name"
+        htmlFor="farmName"
+        required={!individual}
+        optional={individual}
+        hint={individual ? `Leave blank and buyers will see your name, ${user.fullName}.` : undefined}
+        error={errors.farmName?.message}
+      >
         <Input
           id="farmName"
           autoComplete="organization"
           invalid={!!errors.farmName}
-          {...describedBy('farmName', { error: errors.farmName?.message })}
+          {...describedBy('farmName', { error: errors.farmName?.message, hint: individual })}
           {...register('farmName')}
         />
       </FormField>
@@ -112,12 +168,18 @@ export function FarmerProfileForm({ user, onSaved, submitLabel = 'Save profile',
           />
         </FormField>
       </div>
-      <FormField label="Farm address" htmlFor="address" required error={errors.address?.message}>
+      <FormField
+        label={individual ? 'Address' : 'Farm address'}
+        htmlFor="address"
+        required
+        hint={individual ? 'Where you grow or keep your produce.' : undefined}
+        error={errors.address?.message}
+      >
         <Input
           id="address"
           autoComplete="street-address"
           invalid={!!errors.address}
-          {...describedBy('address', { error: errors.address?.message })}
+          {...describedBy('address', { error: errors.address?.message, hint: individual })}
           {...register('address')}
         />
       </FormField>
@@ -152,7 +214,7 @@ export function FarmerProfileForm({ user, onSaved, submitLabel = 'Save profile',
         />
       </FormField>
       <FormField
-        label="About your farm"
+        label={individual ? 'About you' : 'About your farm'}
         htmlFor="about"
         optional
         hint={ABOUT_HINT}
@@ -169,6 +231,7 @@ export function FarmerProfileForm({ user, onSaved, submitLabel = 'Save profile',
           <CharCount value={about} max={500} />
         </div>
       </FormField>
+      <NinField ninLast4={user.profile?.ninLast4} error={errors.nin} registration={register('nin')} />
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
         {secondaryAction ?? <span />}
         <Button type="submit" loading={isSubmitting} loadingText="Saving…">
@@ -281,6 +344,84 @@ export function BuyerProfileForm({ user, onSaved, submitLabel = 'Save profile', 
   );
 }
 
+/** Buyers shopping for themselves: where to deliver, and a NIN. No business details. */
+export function IndividualBuyerProfileForm({
+  user,
+  onSaved,
+  submitLabel = 'Save profile',
+  secondaryAction,
+}: FormProps) {
+  const [formError, setFormError] = useState<string | null>(null);
+  const needsNin = ninNeeded(user);
+  const schema = useMemo(() => individualBuyerProfileSchemaFor({ ninNeeded: needsNin }), [needsNin]);
+  const {
+    register,
+    handleSubmit,
+    control,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<IndividualBuyerProfileFormValues>({
+    resolver: zodResolver(schema),
+    defaultValues: fromIndividualBuyerProfile(user.profile as BuyerProfile | null),
+    mode: 'onBlur',
+  });
+
+  const onSubmit = handleSubmit(async (values) => {
+    setFormError(null);
+    try {
+      onSaved(await profileApi.save(toIndividualBuyerProfile(values, user.fullName)));
+    } catch (e) {
+      setFormError(formErrorFrom(e, setError, FIELD_KEYS));
+    }
+  });
+
+  const weekly = useWatch({ control, name: 'weeklyNeedsNote' }) ?? '';
+  const f = (name: Exclude<keyof IndividualBuyerProfileFormValues, 'nin'>) => ({
+    id: name,
+    invalid: !!errors[name],
+    ...describedBy(name, { error: errors[name]?.message }),
+    ...register(name),
+  });
+
+  return (
+    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
+      <FormError message={formError} />
+      <FormField label="Delivery address" htmlFor="address" required error={errors.address?.message}>
+        <Input autoComplete="street-address" {...f('address')} />
+      </FormField>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <FormField label="State" htmlFor="state" required error={errors.state?.message}>
+          <Select placeholder="Choose a state" options={stateOptions} {...f('state')} />
+        </FormField>
+        <FormField label="Town" htmlFor="town" required error={errors.town?.message}>
+          <Input autoComplete="address-level2" {...f('town')} />
+        </FormField>
+      </div>
+      <NinField ninLast4={user.profile?.ninLast4} error={errors.nin} registration={register('nin')} />
+      <FormField
+        label="What do you usually buy?"
+        htmlFor="weeklyNeedsNote"
+        optional
+        hint="Helps farmers understand your needs."
+        error={errors.weeklyNeedsNote?.message}
+      >
+        <Textarea rows={3} {...f('weeklyNeedsNote')} />
+        <div className="text-right">
+          <CharCount value={weekly} max={500} />
+        </div>
+      </FormField>
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
+        {secondaryAction ?? <span />}
+        <Button type="submit" loading={isSubmitting} loadingText="Saving…">
+          {submitLabel}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 export function ProfileForm(props: FormProps) {
-  return props.user.role === 'farmer' ? <FarmerProfileForm {...props} /> : <BuyerProfileForm {...props} />;
+  if (props.user.role === 'farmer') return <FarmerProfileForm {...props} />;
+  if (props.user.accountType === 'individual') return <IndividualBuyerProfileForm {...props} />;
+  return <BuyerProfileForm {...props} />;
 }

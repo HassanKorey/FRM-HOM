@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { LayoutDashboard, ListChecks, MessageSquare, Plus, ShieldCheck, UserRound } from 'lucide-react';
 import type { User } from '@/types/api';
 import { cn } from '@/lib/cn';
+import { Avatar } from '@/components/profile/avatar';
 import { StatusBadge } from '@/components/ui/badge';
 
 const FARMER_NAV = [
@@ -13,14 +14,14 @@ const FARMER_NAV = [
   { href: '/farmer/listings', label: 'My listings', icon: ListChecks },
   { href: '/farmer/listings/new', label: 'New listing', icon: Plus },
   { href: '/farmer/inquiries', label: 'Inquiries', icon: MessageSquare },
-  { href: '/farmer/profile', label: 'Farm profile', icon: UserRound },
+  { href: '/farmer/profile', label: 'Profile', icon: UserRound },
   { href: '/verification', label: 'Verification', icon: ShieldCheck },
 ];
 
 const BUYER_NAV = [
   { href: '/buyer/dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { href: '/buyer/inquiries', label: 'My inquiries', icon: MessageSquare },
-  { href: '/buyer/profile', label: 'Business profile', icon: UserRound },
+  { href: '/buyer/profile', label: 'Profile', icon: UserRound },
   { href: '/verification', label: 'Verification', icon: ShieldCheck },
 ];
 
@@ -38,8 +39,15 @@ export function DashboardShell({ user, children }: { user: User; children: React
     <div className="container-page py-6 md:grid md:grid-cols-[14rem_1fr] md:gap-8 md:py-10">
       <aside className="mb-6 md:mb-0">
         <div className="mb-3 hidden md:block">
-          <p className="truncate font-semibold text-ink">{user.fullName}</p>
-          <p className="mb-2 text-sm capitalize text-muted">{user.role} account</p>
+          <div className="mb-2 flex items-center gap-3">
+            <Avatar name={user.fullName} url={user.avatarUrl} />
+            <div className="min-w-0">
+              <p className="truncate font-semibold text-ink">{user.fullName}</p>
+              <p className="text-sm text-muted">
+                {user.accountType === 'individual' ? 'Individual' : 'Business'} {user.role === 'farmer' ? 'seller' : 'buyer'}
+              </p>
+            </div>
+          </div>
           <StatusBadge status={user.verificationStatus} />
         </div>
         <nav aria-label="Dashboard">
