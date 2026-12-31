@@ -28,13 +28,13 @@ export const metadata: Metadata = {
     template: '%s | FarmToHome',
   },
   description:
-    'A marketplace for Nigerian produce that connects verified farmers with verified business buyers. Send an inquiry to a verified farmer.',
+    'A marketplace for Nigerian produce that connects verified farmers with verified buyers, from households to businesses. Send an inquiry to a verified farmer.',
   icons: { icon: '/favicon.svg' },
   openGraph: {
     type: 'website',
     siteName: 'FarmToHome',
     title: 'FarmToHome: Verified farmers. Verified buyers.',
-    description: 'Connecting verified Nigerian farmers with verified business buyers.',
+    description: 'Connecting verified Nigerian farmers with verified buyers, from households to businesses.',
     locale: 'en_NG',
   },
 };

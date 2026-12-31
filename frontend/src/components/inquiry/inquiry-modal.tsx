@@ -8,6 +8,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import type { Product } from '@/types/api';
 import { inquiriesApi } from '@/lib/api/inquiries';
 import { isApiError } from '@/lib/api/errors';
+import { useMe } from '@/lib/hooks/use-me';
 import { formErrorFrom } from '@/lib/form-errors';
 import { formatNaira, formatQuantity, todayIso } from '@/lib/format';
 import { inquiryFormSchema, toInquiryInput, type InquiryFormValues } from '@/lib/validation/inquiry';
@@ -33,6 +34,8 @@ export function InquiryModal({
   const today = todayIso();
   const schema = useMemo(() => inquiryFormSchema(min, today), [min, today]);
   const qc = useQueryClient();
+  const { data: me } = useMe();
+  const individual = me?.accountType === 'individual';
   const [formError, setFormError] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
   const {
@@ -146,8 +149,9 @@ export function InquiryModal({
           </div>
         </FormField>
         <p className="text-sm text-muted">
-          Your business name is shared with the farmer now. Your contact person and phone number are
-          shared only if they accept.
+          {individual
+            ? 'Your name is shared with the farmer now. Your phone number is shared only if they accept.'
+            : 'Your business name is shared with the farmer now. Your contact person and phone number are shared only if they accept.'}
         </p>
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button variant="ghost" onClick={onClose} disabled={isSubmitting}>

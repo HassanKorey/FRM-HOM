@@ -10,13 +10,13 @@ import { LeafDecoration } from '@/components/layout/leaf-decoration';
 export const revalidate = 30;
 
 const FARMER_STEPS = [
-  { icon: UserPlus, title: 'Create a farmer account', body: 'Tell us about your farm and what you grow or raise.' },
-  { icon: FileCheck2, title: 'Get verified', body: 'Upload your ID and a photo of your farm. We check every farmer.' },
+  { icon: UserPlus, title: 'Create a farmer account', body: 'Sell on your own or as a farm business. Tell us what you grow or raise.' },
+  { icon: FileCheck2, title: 'Get verified', body: 'Add your NIN, your ID and a photo of your produce. We check every farmer.' },
   { icon: Upload, title: 'List your produce', body: 'Add real photos, your price and quantity, then publish.' },
 ];
 const BUYER_STEPS = [
-  { icon: UserPlus, title: 'Create a buyer account', body: 'For restaurants, hotels, bakeries, shops, caterers and processors.' },
-  { icon: ShieldCheck, title: 'Get verified', body: 'Upload proof of your business. We check every buyer.' },
+  { icon: UserPlus, title: 'Create a buyer account', body: 'Buy for your home, or for a restaurant, hotel, bakery, shop or caterer.' },
+  { icon: ShieldCheck, title: 'Get verified', body: 'Add your NIN, or proof of your business. We check every buyer.' },
   { icon: MessageSquare, title: 'Send an inquiry', body: 'Ask a verified farmer for the quantity and date you need.' },
 ];
 
@@ -40,8 +40,8 @@ export default async function HomePage() {
             <span className="text-leaf-600">Verified buyers.</span>
           </h1>
           <p className="mt-5 max-w-xl text-lg text-muted">
-            FarmToHome connects farmers with restaurants, hotels, bakeries, supermarkets and other
-            businesses. Every account is checked, so you know who you are dealing with.
+            FarmToHome connects farmers with households, restaurants, hotels, bakeries, supermarkets
+            and other businesses. Every account is checked, so you know who you are dealing with.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <ButtonLink href="/products" size="lg" icon={<Search className="size-5" aria-hidden />}>
@@ -112,7 +112,7 @@ export default async function HomePage() {
           How it works
         </h2>
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
-          <Steps title="For farmers" lead="Reach real, verified business buyers." steps={FARMER_STEPS} />
+          <Steps title="For farmers" lead="Reach real, verified buyers: households and businesses." steps={FARMER_STEPS} />
           <Steps title="For buyers" lead="Reliable, traceable supply direct from farms." steps={BUYER_STEPS} />
         </div>
         <div className="mt-6 flex items-start gap-3 rounded-brand bg-leaf-50 p-5 text-sm">
@@ -133,8 +133,8 @@ export default async function HomePage() {
               What does “verified” mean?
             </h2>
             <p className="mt-1 max-w-xl text-muted">
-              Before an account can list produce or send inquiries, our team checks identity and
-              farm or business documents.
+              Before an account can list produce or send inquiries, our team checks who you are
+              (your NIN and ID) and, for businesses, business documents.
             </p>
           </div>
           <ButtonLink href="/verification-info" variant="secondary">

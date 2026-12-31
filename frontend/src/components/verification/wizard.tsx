@@ -217,6 +217,11 @@ function Wizard({ user, v }: { user: User; v: VerificationState }) {
               Documents are private. Only our review team can see them. Clear photos taken with your
               phone are fine.
             </p>
+            {v.requiredDocuments.every((d) => !d.required) ? (
+              <p className="mt-2 text-sm font-medium text-ink">
+                None are required for your account. You can add the optional one below, or continue.
+              </p>
+            ) : null}
           </div>
           {v.requiredDocuments.map((item) => (
             <DocumentUpload key={item.type} item={item} editable onChange={(d) => updateDoc(item.type, d)} />

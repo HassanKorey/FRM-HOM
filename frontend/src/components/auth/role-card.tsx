@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ArrowRight, Check, ShoppingBasket, Sprout } from 'lucide-react';
 
-/** Large card on /register for choosing an account type. */
+/** Large card on /register for choosing farmer or buyer. */
 export function RoleCard({
   href,
   title,

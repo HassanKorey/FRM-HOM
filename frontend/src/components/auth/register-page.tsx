@@ -12,8 +12,9 @@ export function RegisterRolePage({ role }: { role: 'farmer' | 'buyer' }) {
       <Suspense fallback={<PageLoader />}>
         <RedirectIfAuthed>
           <p className="mb-2 text-sm">
-            <Link href="/register" className="link">
-              ← Change account type
+            {role === 'farmer' ? 'Here to buy? ' : 'Here to sell? '}
+            <Link href={role === 'farmer' ? '/register/buyer' : '/register/farmer'} className="link">
+              {role === 'farmer' ? 'Join as a buyer instead' : 'Join as a farmer instead'}
             </Link>
           </p>
           <h1 className="text-h1">{role === 'farmer' ? 'Join as a farmer' : 'Join as a buyer'}</h1>

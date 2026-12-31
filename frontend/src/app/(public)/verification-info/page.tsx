@@ -9,14 +9,23 @@ export const metadata: Metadata = {
 };
 
 const FARMER = {
-  required: ['A government-issued ID', 'A photo of your farm or produce'],
-  optional: ['Proof of membership of a cooperative or farmers’ association'],
-  profile: 'Farm name, state, town, address and what you produce.',
+  required: [
+    'Your NIN (National Identification Number)',
+    'A government-issued ID',
+    'A photo of your farm or produce',
+  ],
+  optional: ['Farm businesses: proof of membership of a cooperative or farmers’ association'],
+  profile:
+    'State, town, address and what you produce. Farm businesses also give a farm name; if you sell on your own you can skip it and buyers see your name.',
 };
 const BUYER = {
-  required: ['Proof of your business, such as a CAC certificate or a photo of your storefront'],
+  required: [
+    'Buying for yourself: your NIN. No documents needed.',
+    'Buying for a business: proof of your business, such as a CAC certificate or a photo of your storefront',
+  ],
   optional: ['A government-issued ID'],
-  profile: 'Business name and type, contact person, address, state and town.',
+  profile:
+    'Buying for yourself: just your delivery address, state and town. For a business: business name and type, contact person, address, state and town.',
 };
 
 export default function VerificationInfoPage() {
@@ -32,9 +41,9 @@ export default function VerificationInfoPage() {
 
       <ol className="mt-10 grid gap-4 md:grid-cols-4">
         {[
-          ['Create an account', 'Choose Farmer or Buyer and add your contact details.'],
-          ['Complete your profile', 'Tell us about your farm or business.'],
-          ['Upload documents', 'Clear phone photos or PDFs are fine.'],
+          ['Create an account', 'Choose Farmer or Buyer, then whether you are signing up on your own or as a business.'],
+          ['Complete your profile', 'Tell us about yourself, your farm or your business, and add your NIN if asked.'],
+          ['Upload documents', 'Clear phone photos or PDFs are fine. Buyers signing up on their own can skip this.'],
           ['We review', 'Your status shows “Under review” until we finish. If we need something else, we tell you why.'],
         ].map(([t, b], i) => (
           <li key={t} className="card p-5">
@@ -55,10 +64,11 @@ export default function VerificationInfoPage() {
       <div className="mt-10 flex items-start gap-3 rounded-brand bg-leaf-50 p-5">
         <Lock className="mt-0.5 size-5 shrink-0 text-leaf-700" aria-hidden />
         <div className="text-sm">
-          <p className="font-semibold text-leaf-900">Your documents stay private</p>
+          <p className="font-semibold text-leaf-900">Your documents and NIN stay private</p>
           <p className="mt-1 text-ink">
-            Verification documents are only seen by our review team. They are never shown on your
-            public listings or to other users. Phone numbers are shared between a buyer and a farmer
+            Verification documents and your NIN are only seen by our review team. They are never
+            shown on your public listings or to other users, and after you save your NIN we only
+            ever show its last four digits. Phone numbers are shared between a buyer and a farmer
             only after the farmer accepts an inquiry.
           </p>
         </div>
@@ -89,7 +99,7 @@ function Side({
       <p className="mt-1 text-muted">{unlock}</p>
       <h3 className="mt-5 text-sm font-semibold text-ink">Profile</h3>
       <p className="mt-1 text-sm text-muted">{data.profile}</p>
-      <h3 className="mt-5 text-sm font-semibold text-ink">Required documents</h3>
+      <h3 className="mt-5 text-sm font-semibold text-ink">What we need</h3>
       <ul className="mt-2 space-y-2 text-sm">
         {data.required.map((d) => (
           <li key={d} className="flex gap-2">
