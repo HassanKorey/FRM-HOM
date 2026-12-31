@@ -27,6 +27,7 @@ test('farmer registers, gets verified and publishes a listing that appears in th
 
   // 2. Register as a farmer.
   await page.goto('/register/farmer');
+  await page.getByRole('radio', { name: /A farm business/ }).check();
   await page.getByLabel('Full name').fill('Amina Yusuf');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Phone number').fill(`0803${suffix}`);
@@ -41,6 +42,7 @@ test('farmer registers, gets verified and publishes a listing that appears in th
   await page.getByLabel('State').selectOption({ label: 'Kwara' });
   await page.getByLabel('Town').fill('Ilorin');
   await page.getByLabel('Farm address').fill('Km 5, Ilorin-Jebba Road');
+  await page.getByLabel(/^NIN/).fill(`123${suffix}`.padEnd(11, '0'));
   await page.getByRole('checkbox', { name: 'Vegetables' }).check({ force: true });
   await page.getByRole('button', { name: 'Save and continue' }).click();
 

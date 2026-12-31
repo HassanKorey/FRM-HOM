@@ -1,4 +1,4 @@
-# FarmToHome API Contract — v0.1 (DRAFT)
+# FarmToHome API Contract — v0.2 (DRAFT)
 
 **Status:** Proposed by the frontend developer. The backend developer reviews it, accepts or changes it, and from then on **both sides build to this document**.
 
@@ -56,12 +56,15 @@ An API contract is a written agreement between frontend and backend: *which URLs
 | 429 | `RATE_LIMITED` | Too many requests |
 | 500 | `SERVER_ERROR` | Unexpected failure |
 
+**Changes in v0.2:** accounts are `individual` or `business` (`accountType`); NIN for sellers and individual buyers; profile pictures (`avatarUrl`, `POST/DELETE /v1/me/avatar`). Existing users without `accountType` are treated as `business`, so v0.1 clients keep working except that `register` now needs `accountType`.
+
 ---
 
 ## 2. Enumerations (shared by frontend and backend)
 
 ```
 Role:                 farmer | buyer | admin
+AccountType:          individual | business
 VerificationStatus:   unverified | pending | verified | rejected
 ProductCategory:      vegetables | fruits | grains | tubers | poultry | livestock | seafood
 ProductStatus:        draft | active | paused | sold_out | archived
@@ -85,10 +88,14 @@ DocumentType:         government_id | farm_photo | association_proof | business_
 
 **Required verification documents**
 
-| Role | Required | Optional |
-|------|----------|----------|
-| farmer | `government_id`, `farm_photo` | `association_proof` |
-| buyer | `business_proof` (CAC certificate, storefront photo or similar) | `government_id` |
+| Role | Account type | Required | Optional |
+|------|------|----------|----------|
+| farmer | business | `government_id`, `farm_photo` | `association_proof` |
+| farmer | individual | `government_id`, `farm_photo` ("Photo of your produce or where you grow it") | none |
+| buyer | business | `business_proof` (CAC certificate, storefront photo or similar) | `government_id` |
+| buyer | individual | none | `government_id` |
+
+**NIN** (National Identification Number, 11 digits) is required for every farmer and for individual buyers; business buyers do not give one. Submitting for verification without it returns `422` with `fields.nin`.
 
 ---
 
@@ -99,16 +106,21 @@ DocumentType:         government_id | farm_photo | association_proof | business_
 {
   "id": "u_123",
   "role": "farmer",
+  "accountType": "business",
   "fullName": "Amina Yusuf",
   "email": "amina@example.com",
   "phone": "+2348031234567",
   "verificationStatus": "unverified",
   "profileComplete": false,
   "profile": null,
+  "avatarUrl": null,
   "createdAt": "2027-01-12T09:30:00Z"
 }
 ```
-`profile` is a `FarmerProfile` or `BuyerProfile` (by role), or `null` until saved.
+- `profile` is a `FarmerProfile` or `BuyerProfile` (by role), or `null` until saved.
+- `avatarUrl` is the public URL of the profile picture (`/files/avatars/...`), or `null`.
+
+**NIN in profiles.** Both profile shapes accept `nin` (11 digits; spaces are stripped) on `PUT /v1/me/profile`. It is **write-only**: responses never include it, only `"ninLast4": "8901"` (or `null`). Omitting `nin` keeps the stored one; it is required only when none is stored yet. The backend must encrypt it at rest and may check it with NIMC.
 
 ### FarmerProfile
 ```json
@@ -122,7 +134,7 @@ DocumentType:         government_id | farm_photo | association_proof | business_
   "about": "Family farm growing vegetables and yams."
 }
 ```
-`experienceYears` and `about` (max 500 chars) are optional.
+`experienceYears` and `about` (max 500 chars) are optional. `farmName` is required for business sellers and optional (`null`) for individuals, who are shown to buyers by their `fullName`.
 
 ### BuyerProfile
 ```json
@@ -140,6 +152,8 @@ DocumentType:         government_id | farm_photo | association_proof | business_
 ```
 `contactPersonRole`, `cacNumber`, `weeklyNeedsNote` are optional.
 
+**Individual buyers** send only `address`, `state`, `town`, optional `weeklyNeedsNote`, and `nin`. The server stores `businessName`, `businessType`, `contactPersonRole` and `cacNumber` as `null` and sets `contactPersonName` to the user's `fullName`; any business fields sent are ignored.
+
 ### Product
 ```json
 {
@@ -156,7 +170,7 @@ DocumentType:         government_id | farm_photo | association_proof | business_
   "attributes": { "breed": null, "ageMonths": null, "averageWeightKg": null, "form": null },
   "images": [ { "id": "img_1", "url": "/files/products/img_1.webp", "sortOrder": 0 } ],
   "status": "active",
-  "farmer": { "id": "u_123", "farmName": "Yusuf Farms", "state": "Kwara", "town": "Ilorin", "verified": true },
+  "farmer": { "id": "u_123", "farmName": "Yusuf Farms", "accountType": "business", "avatarUrl": null, "state": "Kwara", "town": "Ilorin", "verified": true },
   "createdAt": "2027-01-15T08:00:00Z",
   "updatedAt": "2027-01-15T08:10:00Z"
 }
@@ -164,13 +178,14 @@ DocumentType:         government_id | farm_photo | association_proof | business_
 - `minimumOrder`, `availableFrom`, `attributes` are optional.
 - `attributes` is for category-specific details: `breed` (livestock, poultry), `ageMonths` (livestock), `averageWeightKg` (livestock, seafood), `form` (`fresh | frozen | dried | smoked`, seafood). Unused keys may be omitted.
 - `images[0]` (lowest `sortOrder`) is the cover image.
+- `farmer.farmName` is the farm name, or the seller's `fullName` for individuals without one.
 
 ### Inquiry
 ```json
 {
   "id": "q_789",
   "product": { "id": "p_456", "name": "Fresh Tomatoes", "unit": "basket", "price": 25000, "imageUrl": "/files/products/img_1.webp" },
-  "buyer": { "id": "u_900", "businessName": "Green Plate Kitchen", "businessType": "restaurant", "state": "Lagos", "verified": true },
+  "buyer": { "id": "u_900", "businessName": "Green Plate Kitchen", "businessType": "restaurant", "accountType": "business", "state": "Lagos", "verified": true },
   "farmer": { "id": "u_123", "farmName": "Yusuf Farms" },
   "quantity": 10,
   "deliveryLocation": "Ikeja, Lagos",
@@ -182,6 +197,8 @@ DocumentType:         government_id | farm_photo | association_proof | business_
 }
 ```
 `counterpartContact` is `{ "name": "...", "phone": "+234..." }` and appears **only when `status` is `accepted`**. It holds the *other* party's contact: buyers see the farmer's, farmers see the buyer's contact person.
+
+For individual buyers, `buyer.businessName` is their `fullName` and `buyer.businessType` is `null`.
 
 ### VerificationDocument
 ```json
@@ -199,7 +216,7 @@ Legend: **Public** = no login needed. **Any** = any logged-in user. Role names m
 
 | Method and path | Access | Request | Success | Notes |
 |---|---|---|---|---|
-| `POST /v1/auth/register` | Public | `{ role, fullName, email, phone, password, acceptedTerms }` | `201 { user }` + sets cookie | `role` is `farmer` or `buyer`. `acceptedTerms` must be `true`; backend stores the timestamp. Password min 8 chars. New user starts `unverified`. |
+| `POST /v1/auth/register` | Public | `{ role, accountType, fullName, email, phone, password, acceptedTerms }` | `201 { user }` + sets cookie | `role` is `farmer` or `buyer`; `accountType` is `individual` or `business` and cannot be changed later. `acceptedTerms` must be `true`; backend stores the timestamp. Password min 8 chars. New user starts `unverified`. |
 | `POST /v1/auth/login` | Public | `{ email, password }` | `200 { user }` + sets cookie | Same error for wrong email or password. |
 | `POST /v1/auth/logout` | Any | none | `204` | Clears cookie. |
 | `GET /v1/auth/me` | Any | none | `200 { user }` | `401` if no session. |
@@ -211,7 +228,9 @@ Legend: **Public** = no login needed. **Any** = any logged-in user. Role names m
 | Method and path | Access | Request | Success | Notes |
 |---|---|---|---|---|
 | `GET /v1/me/profile` | farmer, buyer | none | `200 { profile }` | `profile` may be `null`. |
-| `PUT /v1/me/profile` | farmer, buyer | `FarmerProfile` or `BuyerProfile` | `200 { user }` | Full replace. Sets `profileComplete` when required fields are present. If status is `rejected`, editing is allowed. |
+| `PUT /v1/me/profile` | farmer, buyer | `FarmerProfile` or `BuyerProfile`, plus `nin` | `200 { user }` | Full replace. Required fields depend on role and `accountType` (section 3). Sets `profileComplete` when required fields are present. If status is `rejected`, editing is allowed. |
+| `POST /v1/me/avatar` | farmer, buyer | multipart: `file` | `200 { user }` | JPEG, PNG or WebP (checked by content), max 5 MB. Replaces any existing picture. Allowed in **any** verification status. `415` for other types. |
+| `DELETE /v1/me/avatar` | farmer, buyer | none | `200 { user }` | Removes the picture; `avatarUrl` becomes `null`. |
 
 ### 4.3 Verification
 
@@ -282,13 +301,13 @@ Validation: `name` 3–80 chars, `description` 10–1000 chars, `price` ≥ 1, `
 
 ## 5. Business rules summary
 
-1. New accounts are `unverified`. A user moves to `pending` by calling submit with a complete profile and all required documents.
+1. New accounts are `unverified`. A user moves to `pending` by calling submit with a complete profile, a NIN if one is required, and all required documents (which depend on role and account type).
 2. Admin review moves a user to `verified` or `rejected` (with a `note`). A rejected user can edit, re-upload, and submit again.
 3. Only `verified` farmers can create products. Only `verified` buyers can send inquiries.
 4. A product goes public only when it is `active`, has at least one image, and its farmer is `verified`. If a farmer loses verification, their products stop appearing publicly.
 5. There are **no seeded or placeholder products**. Every listing comes from a farmer using the app.
 6. Phone numbers are shared between buyer and farmer only after the farmer accepts an inquiry.
-7. Verification documents are private. Only the owner and admins can access them.
+7. Verification documents and NINs are private. Only the owner and admins can access documents; a NIN is never returned in full to anyone through the API. Profile pictures are public.
 8. Endpoints must return `404` (not `403`) for resources the user has no right to know exist.
 
 ---
@@ -317,5 +336,5 @@ Switching to the real backend means changing one environment variable (`API_BASE
 1. Are you happy with cookie sessions, or do you prefer another approach? (Frontend impact is small either way.)
 2. Where will uploaded files be stored in production, and how are private verification documents protected?
 3. Will you add an email or SMS step for verification outcomes and inquiries? (The contract has no notification endpoints, since notifications are server-side.)
-4. Any field you need that is missing (for example NIN or BVN)? If so, raise it before the forms are built, and treat identity numbers as sensitive data.
+4. NIN is now collected (v0.2). Will you verify it with NIMC, and how will you encrypt it at rest? Is BVN needed too?
 5. Is a 5 MB image limit and 6 images per product acceptable on the hosting you plan to use?

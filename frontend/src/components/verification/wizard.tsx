@@ -186,10 +186,15 @@ function Wizard({ user, v }: { user: User; v: VerificationState }) {
       {step === 1 ? (
         <section className="card p-5 sm:p-6" aria-labelledby="step-profile">
           <h2 id="step-profile" className="text-h3">
-            {user.role === 'farmer' ? 'Your farm' : 'Your business'}
+            {profileTitle(user)}
           </h2>
           <p className="mb-5 mt-1 text-sm text-muted">
-            Tell us about your {user.role === 'farmer' ? 'farm' : 'business'}. Fields marked * are required.
+            {user.accountType === 'individual'
+              ? user.role === 'farmer'
+                ? 'Tell us where you grow and what you sell.'
+                : 'Tell us where to deliver.'
+              : `Tell us about your ${user.role === 'farmer' ? 'farm' : 'business'}.`}{' '}
+            Fields marked * are required.
           </p>
           <ProfileForm
             user={user}
@@ -306,12 +311,20 @@ function Row({ label, value }: { label: string; value: string | null | undefined
   );
 }
 
+/** "Farm profile", "Business profile", or "Your profile" for individuals. */
+export function profileTitle(user: Pick<User, 'role' | 'accountType'>) {
+  if (user.accountType === 'individual') return user.role === 'farmer' ? 'About you and your produce' : 'Your details';
+  return user.role === 'farmer' ? 'Farm profile' : 'Business profile';
+}
+
+const ninRow = (last4: string | null | undefined) => (last4 ? `Ending ${last4}` : null);
+
 export function ProfileSummary({ user, onEdit }: { user: User; onEdit?: () => void }) {
   const p = user.profile;
   return (
     <div className="card p-5">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="font-semibold">{user.role === 'farmer' ? 'Farm profile' : 'Business profile'}</h3>
+        <h3 className="font-semibold">{profileTitle(user)}</h3>
         {onEdit ? (
           <Button variant="ghost" size="sm" onClick={onEdit}>
             Edit
@@ -322,6 +335,8 @@ export function ProfileSummary({ user, onEdit }: { user: User; onEdit?: () => vo
         <p className="mt-2 text-sm text-danger">Not completed yet.</p>
       ) : user.role === 'farmer' ? (
         <FarmerRows p={p as FarmerProfile} />
+      ) : user.accountType === 'individual' ? (
+        <IndividualBuyerRows p={p as BuyerProfile} />
       ) : (
         <BuyerRows p={p as BuyerProfile} />
       )}
@@ -338,6 +353,7 @@ function FarmerRows({ p }: { p: FarmerProfile }) {
       <Row label="Produce" value={p.produceCategories.map((c) => CATEGORY_LABELS[c]).join(', ')} />
       <Row label="Experience" value={p.experienceYears != null ? `${p.experienceYears} years` : null} />
       <Row label="About" value={p.about} />
+      <Row label="NIN" value={ninRow(p.ninLast4)} />
     </dl>
   );
 }
@@ -346,12 +362,23 @@ function BuyerRows({ p }: { p: BuyerProfile }) {
   return (
     <dl className="mt-2">
       <Row label="Business" value={p.businessName} />
-      <Row label="Type" value={BUSINESS_TYPE_LABELS[p.businessType]} />
+      <Row label="Type" value={p.businessType ? BUSINESS_TYPE_LABELS[p.businessType] : null} />
       <Row label="Contact" value={[p.contactPersonName, p.contactPersonRole].filter(Boolean).join(', ')} />
       <Row label="Location" value={`${p.town}, ${p.state}`} />
       <Row label="Address" value={p.address} />
       <Row label="CAC number" value={p.cacNumber} />
       <Row label="Weekly needs" value={p.weeklyNeedsNote} />
+    </dl>
+  );
+}
+
+function IndividualBuyerRows({ p }: { p: BuyerProfile }) {
+  return (
+    <dl className="mt-2">
+      <Row label="Location" value={`${p.town}, ${p.state}`} />
+      <Row label="Delivery address" value={p.address} />
+      <Row label="Usually buys" value={p.weeklyNeedsNote} />
+      <Row label="NIN" value={ninRow(p.ninLast4)} />
     </dl>
   );
 }

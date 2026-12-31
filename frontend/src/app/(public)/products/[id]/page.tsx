@@ -9,6 +9,7 @@ import { formatDate, formatNaira, formatQuantity } from '@/lib/format';
 import { ProductGallery } from '@/components/product/product-gallery';
 import { ProductCta } from '@/components/product/product-cta';
 import { VerifiedBadge } from '@/components/ui/badge';
+import { Avatar } from '@/components/profile/avatar';
 import { Alert } from '@/components/ui/alert';
 
 type Params = Promise<{ id: string }>;
@@ -111,13 +112,19 @@ export default async function ProductPage({ params }: { params: Params }) {
               Sold by
             </h2>
             <div className="mt-2 flex items-start gap-3">
-              <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-leaf-100 text-leaf-700">
-                <Sprout className="size-5" aria-hidden />
-              </span>
+              {p.farmer.avatarUrl ? (
+                <Avatar name={p.farmer.farmName} url={p.farmer.avatarUrl} />
+              ) : (
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-leaf-100 text-leaf-700">
+                  <Sprout className="size-5" aria-hidden />
+                </span>
+              )}
               <div>
                 <p className="flex flex-wrap items-center gap-2 font-semibold text-ink">
                   {p.farmer.farmName}
-                  {p.farmer.verified ? <VerifiedBadge label="Verified farmer" /> : null}
+                  {p.farmer.verified ? (
+                    <VerifiedBadge label={p.farmer.accountType === 'individual' ? 'Verified seller' : 'Verified farmer'} />
+                  ) : null}
                 </p>
                 <p className="text-sm text-muted">
                   {[p.farmer.town, p.farmer.state].filter(Boolean).join(', ')}

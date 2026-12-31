@@ -10,7 +10,8 @@ import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
 import { ProfileForm } from './profile-forms';
-import { ProfileSummary } from './wizard';
+import { ProfileSummary, profileTitle } from './wizard';
+import { AvatarUploader } from '@/components/profile/avatar-uploader';
 
 /** /farmer/profile and /buyer/profile. Editable only while unverified or rejected. */
 export function ProfilePage() {
@@ -19,18 +20,20 @@ export function ProfilePage() {
   const toast = useToast();
   const [editing, setEditing] = useState(false);
   const editable = user.verificationStatus === 'unverified' || user.verificationStatus === 'rejected';
-  const isFarmer = user.role === 'farmer';
 
   return (
     <>
       <PageHeader
-        title={isFarmer ? 'Farm profile' : 'Business profile'}
+        title={profileTitle(user)}
         actions={<StatusBadge status={user.verificationStatus} />}
       />
 
       <section className="card mb-6 p-5">
         <h2 className="font-semibold">Account</h2>
-        <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-3">
+        <div className="mt-3">
+          <AvatarUploader user={user} />
+        </div>
+        <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-4">
           <div>
             <dt className="text-muted">Name</dt>
             <dd>{user.fullName}</dd>
@@ -42,6 +45,10 @@ export function ProfilePage() {
           <div>
             <dt className="text-muted">Phone</dt>
             <dd>{formatPhone(user.phone)}</dd>
+          </div>
+          <div>
+            <dt className="text-muted">Account type</dt>
+            <dd>{user.accountType === 'individual' ? 'Individual' : 'Business'}</dd>
           </div>
         </dl>
       </section>
