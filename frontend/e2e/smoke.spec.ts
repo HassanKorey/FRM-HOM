@@ -27,7 +27,9 @@ test('farmer registers, gets verified and publishes a listing that appears in th
 
   // 2. Register as a farmer.
   await page.goto('/register/farmer');
-  await page.getByRole('radio', { name: /A farm business/ }).check();
+  // The radio is visually hidden inside a card; people click the card.
+  await page.locator('label', { hasText: 'A farm business' }).click();
+  await expect(page.getByRole('radio', { name: /A farm business/ })).toBeChecked();
   await page.getByLabel('Full name').fill('Amina Yusuf');
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Phone number').fill(`0803${suffix}`);
@@ -108,6 +110,7 @@ test('a user resets a forgotten password from the emailed link', async ({ page, 
   const reg = await request.post(`${API_URL}/v1/auth/register`, {
     data: {
       role: 'buyer',
+      accountType: 'individual',
       fullName: 'Tunde Bello',
       email,
       phone: `+234813${suffix}`,
