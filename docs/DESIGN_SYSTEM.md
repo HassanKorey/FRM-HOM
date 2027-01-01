@@ -1,4 +1,4 @@
-# FarmToHome design system
+# Farm2Home design system
 
 Calm, clean, trustworthy. Off-white space, green with purpose, large tap targets.
 Mobile-first from 360 px. Everything lives in `frontend/src`.
@@ -37,7 +37,9 @@ Manrope (700, 800) for headings and DM Sans (400–700) for body, via `next/font
 
 ## Brand
 
-`components/layout/brand.tsx` renders the text wordmark "FarmToHome" with a small inline SVG leaf. It is the only place to change when a logo arrives. `public/favicon.svg` is the same leaf. `theme-color` is `#2E7D32`.
+`components/layout/brand.tsx` renders the wordmark "Farm2Home" with a small inline SVG leaf (`LeafGlyph`). The "2" is an inline SVG whose base line ends in an arrow pointing at "Home"; it sits on the text baseline and is cap height. Screen readers always hear "Farm to Home", never "Farm two Home": the link has `aria-label="Farm to Home, home"`, and the non-link variant has visually hidden "Farm to Home" text. It is the only place to change when a logo arrives.
+
+The leaf is the app icon. `public/favicon.svg` and `public/apple-touch-icon.png` (180×180) use the same leaf path as `LeafGlyph`. `public/brand/` has two 512×512 profile pictures for WhatsApp and social media, with the leaf centred and 20% padding so they survive a circular crop: `profile-leaf-on-offwhite.png` (green on `#FAF8F2`) and `profile-leaf-on-green.png` (off-white on `#2E7D32`). `theme-color` is `#2E7D32`.
 
 ## Imagery
 

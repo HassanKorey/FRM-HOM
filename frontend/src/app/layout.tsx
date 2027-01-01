@@ -24,16 +24,16 @@ const body = DM_Sans({
 export const metadata: Metadata = {
   metadataBase: new URL(publicEnv.siteUrl),
   title: {
-    default: 'FarmToHome: Verified farmers. Verified buyers.',
-    template: '%s | FarmToHome',
+    default: 'Farm2Home: Verified farmers. Verified buyers.',
+    template: '%s | Farm2Home',
   },
   description:
     'A marketplace for Nigerian produce that connects verified farmers with verified buyers, from households to businesses. Send an inquiry to a verified farmer.',
-  icons: { icon: '/favicon.svg' },
+  icons: { icon: '/favicon.svg', apple: '/apple-touch-icon.png' },
   openGraph: {
     type: 'website',
-    siteName: 'FarmToHome',
-    title: 'FarmToHome: Verified farmers. Verified buyers.',
+    siteName: 'Farm2Home',
+    title: 'Farm2Home: Verified farmers. Verified buyers.',
     description: 'Connecting verified Nigerian farmers with verified buyers, from households to businesses.',
     locale: 'en_NG',
   },

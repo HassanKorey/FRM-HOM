@@ -21,7 +21,7 @@ export default async function ResetPasswordPage({ searchParams }: { searchParams
         <h1 className="text-h2">Choose a new password</h1>
         <p className="mb-6 mt-1 text-muted">
           {token
-            ? 'Pick a password you have not used on FarmToHome before.'
+            ? 'Pick a password you have not used on Farm2Home before.'
             : 'We need a valid link from your email to reset your password.'}
         </p>
         {token ? <ResetPasswordForm token={token} /> : <ResetLinkProblem reason="missing" />}

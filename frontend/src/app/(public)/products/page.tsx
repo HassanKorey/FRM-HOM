@@ -98,7 +98,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
                 </>
               }
             >
-              Be among the first verified farmers to list produce on FarmToHome. Buyers: check back
+              Be among the first verified farmers to list produce on Farm2Home. Buyers: check back
               soon.
             </EmptyState>
           )

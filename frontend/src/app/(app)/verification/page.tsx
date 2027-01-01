@@ -17,7 +17,7 @@ export default function VerificationPage() {
               title="Verification"
               description={
                 user.role === 'farmer'
-                  ? 'We check every farmer before their produce goes on FarmToHome.'
+                  ? 'We check every farmer before their produce goes on Farm2Home.'
                   : 'We check every buyer before they can contact farmers.'
               }
             />

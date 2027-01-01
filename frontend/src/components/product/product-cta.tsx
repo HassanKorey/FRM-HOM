@@ -31,7 +31,7 @@ export function ProductCta({ product }: { product: Product }) {
           Sign in as a buyer to send an inquiry
         </ButtonLink>
         <p className="text-center text-sm text-muted">
-          New to FarmToHome?{' '}
+          New to Farm2Home?{' '}
           <Link href="/register/buyer" className="link">
             Create a buyer account
           </Link>

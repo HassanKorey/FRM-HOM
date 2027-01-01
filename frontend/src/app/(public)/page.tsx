@@ -40,7 +40,7 @@ export default async function HomePage() {
             <span className="text-leaf-600">Verified buyers.</span>
           </h1>
           <p className="mt-5 max-w-xl text-lg text-muted">
-            FarmToHome connects farmers with households, restaurants, hotels, bakeries, supermarkets
+            Farm2Home connects farmers with households, restaurants, hotels, bakeries, supermarkets
             and other businesses. Every account is checked, so you know who you are dealing with.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -99,7 +99,7 @@ export default async function HomePage() {
                 </>
               }
             >
-              FarmToHome is just getting started. Listings appear here as soon as verified farmers
+              Farm2Home is just getting started. Listings appear here as soon as verified farmers
               publish them.
             </EmptyState>
           </>
@@ -119,7 +119,7 @@ export default async function HomePage() {
           <PhoneCall className="mt-0.5 size-5 shrink-0 text-leaf-700" aria-hidden />
           <p>
             When a farmer accepts an inquiry, both sides see each other&apos;s phone number and agree on
-            price, delivery and payment directly. FarmToHome does not take payments or arrange
+            price, delivery and payment directly. Farm2Home does not take payments or arrange
             delivery.
           </p>
         </div>
