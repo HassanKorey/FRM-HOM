@@ -1,5 +1,7 @@
+import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig, devices } from '@playwright/test';
 
 /**
@@ -16,6 +18,18 @@ const APP_PORT = 3100;
 const APP_URL = `http://localhost:${APP_PORT}`;
 const API_URL = 'http://localhost:4000';
 const storage = path.join(os.tmpdir(), `ftn-e2e-${Date.now()}`);
+
+/**
+ * Forget API responses cached by earlier runs. `next start` keeps fetched data
+ * in .next/cache/fetch-cache across restarts and serves it stale while it
+ * revalidates, so a catalog cached by the last run (with its test listing)
+ * would show before this run's empty mock API. Only the main process does
+ * this: workers load this file too, after the servers are already up.
+ */
+if (!process.env.TEST_WORKER_INDEX) {
+  const fetchCache = fileURLToPath(new URL('./.next/cache/fetch-cache', import.meta.url));
+  fs.rmSync(fetchCache, { recursive: true, force: true });
+}
 
 export default defineConfig({
   testDir: './e2e',
