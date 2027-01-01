@@ -240,7 +240,7 @@ export function RegisterAccountForm({
             {...register('acceptedTerms')}
           />
           <span>
-            I agree to the FarmToHome terms of use, and I confirm the details I provide are true.
+            I agree to the Farm2Home terms of use, and I confirm the details I provide are true.
           </span>
         </label>
         {errors.acceptedTerms ? (
@@ -296,7 +296,7 @@ export function ForgotPasswordForm() {
   if (state === 'unavailable') {
     return (
       <Alert tone="info" title="Password reset is not available yet">
-        We are still setting this up. Please contact FarmToHome support to regain access to your
+        We are still setting this up. Please contact Farm2Home support to regain access to your
         account.
       </Alert>
     );
@@ -398,7 +398,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
   if (state === 'unavailable') {
     return (
       <Alert tone="info" title="Password reset is not available yet">
-        We are still setting this up. Please contact FarmToHome support to regain access to your
+        We are still setting this up. Please contact Farm2Home support to regain access to your
         account.
       </Alert>
     );

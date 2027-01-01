@@ -6,8 +6,8 @@ import { RoleCard } from '@/components/auth/role-card';
 import { PageLoader } from '@/components/ui/spinner';
 
 export const metadata: Metadata = {
-  title: 'Join FarmToHome',
-  description: 'Create a verified farmer or buyer account on FarmToHome.',
+  title: 'Join Farm2Home',
+  description: 'Create a verified farmer or buyer account on Farm2Home.',
 };
 
 export default function RegisterPage() {
@@ -16,7 +16,7 @@ export default function RegisterPage() {
       <Suspense fallback={<PageLoader />}>
         <RedirectIfAuthed>
           <div className="mb-8 text-center">
-            <h1 className="text-h1">Join FarmToHome</h1>
+            <h1 className="text-h1">Join Farm2Home</h1>
             <p className="mx-auto mt-2 max-w-xl text-muted">
               Every account is checked before it can list produce or send inquiries. Choose the
               account that fits you.

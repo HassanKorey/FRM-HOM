@@ -164,7 +164,7 @@ export function InquiryCard({
             </a>
           </p>
           <p className="mt-2 text-xs text-muted">
-            Agree on price, delivery and payment directly. FarmToHome does not handle payments.
+            Agree on price, delivery and payment directly. Farm2Home does not handle payments.
           </p>
         </div>
       ) : inquiry.status === 'new' ? (
