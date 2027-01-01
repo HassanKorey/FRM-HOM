@@ -2,7 +2,7 @@
   "name": "farmtohome-mock-api",
   "version": "0.1.0",
   "private": true,
-  "description": "Dev-only mock of the FarmToHome API contract. Never deploy.",
+  "description": "Dev-only mock of the Farm2Home API contract. Never deploy.",
   "type": "module",
   "scripts": {
     "start": "node src/server.js",

@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 /*
- * FarmToHome design tokens. Leaf green and off-white. No orange.
+ * Farm2Home design tokens. Leaf green and off-white. No orange.
  * Roles from docs/PLAN.md 7.2. Contrast notes:
  *   leaf-600 on white ........ 5.1:1  (buttons, links, badges with white text)
  *   leaf-700 on bg ........... 6.4:1  (link text on off-white)

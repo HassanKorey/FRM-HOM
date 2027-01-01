@@ -1,4 +1,4 @@
-# FarmToHome — Next.js Frontend Plan (v2)
+# Farm2Home — Next.js Frontend Plan (v2)
 
 **Replaces** the earlier PHP restructuring plan.
 **Audience:** Claude Code, working in the repo `kunmasin/FRM-HOM`.
@@ -8,7 +8,7 @@
 
 ## 1. Product context
 
-FarmToHome is a digital marketplace for agricultural produce in Nigeria. It connects **verified farmers** to **verified buyers** (restaurants, bakeries, hotels, supermarkets, caterers and similar businesses).
+Farm2Home is a digital marketplace for agricultural produce in Nigeria. It connects **verified farmers** to **verified buyers** (restaurants, bakeries, hotels, supermarkets, caterers and similar businesses).
 
 - Produce: vegetables, fruits, grains, tubers, poultry, livestock, seafood.
 - Two account types, **Farmer** and **Buyer**. Each signs up, completes a profile, uploads verification documents, waits for review, and then uses their own dashboard.
@@ -183,7 +183,7 @@ No orange. Verify WCAG AA (4.5:1 body text, 3:1 large text and UI). Adjust value
 Manrope (headings) + DM Sans (body) via `next/font`, with `display: swap` and system fallbacks. Fluid sizes with `clamp()`.
 
 ### 7.4 Brand
-Text wordmark "FarmToHome" with a small inline-SVG leaf, in one component (`Brand`) so a logo can replace it later. Simple `favicon.svg` (leaf) and `theme-color` meta.
+Text wordmark "Farm2Home" with a small inline-SVG leaf, in one component (`Brand`) so a logo can replace it later. Simple `favicon.svg` (leaf) and `theme-color` meta.
 
 ### 7.5 Imagery rules
 - Product photos are **farmer uploads only**.

@@ -1,4 +1,4 @@
-# FarmToHome API Contract — v0.2 (DRAFT)
+# Farm2Home API Contract — v0.2 (DRAFT)
 
 **Status:** Proposed by the frontend developer. The backend developer reviews it, accepts or changes it, and from then on **both sides build to this document**.
 

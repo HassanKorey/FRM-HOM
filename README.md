@@ -1,4 +1,4 @@
-# FarmToHome
+# Farm2Home
 
 A marketplace for Nigerian produce that connects **verified farmers** with
 **verified buyers** (restaurants, bakeries, hotels, supermarkets, caterers,

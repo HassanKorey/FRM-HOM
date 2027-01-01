@@ -1,4 +1,4 @@
-# FarmToHome mock API (dev only)
+# Farm2Home mock API (dev only)
 
 Implements `docs/API_CONTRACT.md` v0.1 so the frontend can be built and tested
 before the real backend exists. **Never deploy this.**

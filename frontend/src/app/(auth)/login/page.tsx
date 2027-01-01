@@ -13,7 +13,7 @@ export default function LoginPage() {
         <RedirectIfAuthed>
           <div className="card p-6 shadow-brand sm:p-8">
             <h1 className="text-h2">Sign in</h1>
-            <p className="mb-6 mt-1 text-muted">Welcome back to FarmToHome.</p>
+            <p className="mb-6 mt-1 text-muted">Welcome back to Farm2Home.</p>
             <LoginForm />
           </div>
           <p className="mt-6 text-center text-sm text-muted">

@@ -34,7 +34,7 @@ test('farmer registers, gets verified and publishes a listing that appears in th
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Phone number').fill(`0803${suffix}`);
   await page.getByRole('textbox', { name: 'Password', exact: true }).fill('longenough');
-  await page.getByRole('checkbox', { name: /I agree to the FarmToHome terms/ }).check();
+  await page.getByRole('checkbox', { name: /I agree to the Farm2Home terms/ }).check();
   await page.getByRole('button', { name: 'Create account and continue' }).click();
   // A new farmer goes straight to the verification wizard (not the dashboard).
   await expect(page).toHaveURL(/\/verification/, { timeout: 60_000 });

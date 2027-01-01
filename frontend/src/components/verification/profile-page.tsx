@@ -57,7 +57,7 @@ export function ProfilePage() {
         <Alert tone={user.verificationStatus === 'pending' ? 'warning' : 'info'} className="mb-6">
           {user.verificationStatus === 'pending'
             ? 'Your profile is under review and cannot be changed right now.'
-            : 'Your profile is verified. To change verified details, please contact FarmToHome support.'}
+            : 'Your profile is verified. To change verified details, please contact Farm2Home support.'}
         </Alert>
       ) : null}
 

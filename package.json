@@ -1,7 +1,7 @@
 {
   "name": "farmtohome",
   "private": true,
-  "description": "FarmToHome: Next.js frontend and dev-only mock API. The real backend lives in backend/ (owned by the backend developer).",
+  "description": "Farm2Home: Next.js frontend and dev-only mock API. The real backend lives in backend/ (owned by the backend developer).",
   "scripts": {
     "install:all": "npm --prefix frontend install && npm --prefix mock-api install",
     "dev": "npm --prefix frontend run dev",

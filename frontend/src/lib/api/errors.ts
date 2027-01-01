@@ -17,7 +17,7 @@ export class ApiError extends Error {
   }
 
   static network(): ApiError {
-    return new ApiError(0, 'NETWORK_ERROR', "We couldn't reach FarmToHome. Check your connection and try again.");
+    return new ApiError(0, 'NETWORK_ERROR', "We couldn't reach Farm2Home. Check your connection and try again.");
   }
 }
 

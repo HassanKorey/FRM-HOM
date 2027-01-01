@@ -70,7 +70,7 @@ export function Footer() {
       </div>
       <div className="border-t border-white/10">
         <p className="container-page py-4 text-xs text-leaf-100">
-          © {new Date().getFullYear()} FarmToHome
+          © {new Date().getFullYear()} Farm2Home
         </p>
       </div>
     </footer>

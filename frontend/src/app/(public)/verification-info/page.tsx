@@ -5,7 +5,7 @@ import { ButtonLink } from '@/components/ui/button';
 export const metadata: Metadata = {
   title: 'How verification works',
   description:
-    'What FarmToHome checks before a farmer can list produce or a buyer can send inquiries.',
+    'What Farm2Home checks before a farmer can list produce or a buyer can send inquiries.',
 };
 
 const FARMER = {
@@ -34,7 +34,7 @@ export default function VerificationInfoPage() {
       <div className="max-w-2xl">
         <h1 className="text-h1">How verification works</h1>
         <p className="mt-3 text-lg text-muted">
-          FarmToHome only works if both sides can trust each other. So every farmer and every buyer
+          Farm2Home only works if both sides can trust each other. So every farmer and every buyer
           is checked by our team before they can trade.
         </p>
       </div>

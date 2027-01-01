@@ -83,7 +83,7 @@ export function HeaderAccount({ nav }: { nav: { href: string; label: string }[] 
               Sign in
             </ButtonLink>
             <ButtonLink href="/register" size="sm">
-              Join FarmToHome
+              Join Farm2Home
             </ButtonLink>
           </>
         )}
@@ -135,7 +135,7 @@ export function HeaderAccount({ nav }: { nav: { href: string; label: string }[] 
             ) : (
               <>
                 <ButtonLink href="/register" fullWidth>
-                  Join FarmToHome
+                  Join Farm2Home
                 </ButtonLink>
                 <ButtonLink href="/login" variant="secondary" fullWidth>
                   Sign in

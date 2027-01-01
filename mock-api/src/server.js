@@ -1,4 +1,4 @@
-// FarmToHome mock API. DEV ONLY. Implements docs/API_CONTRACT.md v0.2.
+// Farm2Home mock API. DEV ONLY. Implements docs/API_CONTRACT.md v0.2.
 // Starts empty: no products, no inquiries. See README for seeding test users.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
